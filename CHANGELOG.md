@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Full Ukrainian translations for all 11 new widgets
 - 44 total diagrams
 
+### Fixed
+- **Oil Refining** — arrowheads no longer grow into giant wedges; outputs follow the in-game order (heavy, light, petroleum) so no flows cross; coal is shown as an item input and recycled heavy oil as a loop; crackers now process only the fluid they receive (previously rounding up plants produced false deficits and overstated petroleum); coal label corrected
+- **Balancers** — schematics rebuilt so every belt is connected; 4→4 with 4 splitters is no longer marked throughput unlimited; the unbalanced 3-splitter "4→4 compact" is replaced by a 6-splitter throughput-unlimited 4→4; 6→6 uses loopback belts
+- **Biter AI** — A* now returns the real path around water; pollution reaches nests faster, so the first wave spawns within about 30 ticks at default settings
+- **Entity Lifecycle** — the zoomed diagram can be dragged
+- **Sidebar** — the section of the open diagram expands when navigating from Home or with prev/next
+
 ## [0.44.0] - 2026-04-13
 
 ### Added

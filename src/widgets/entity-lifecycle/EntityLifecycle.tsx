@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 type EntityState = 'placed' | 'built' | 'active' | 'mining' | 'crafting' | 'idle' | 'no-power' | 'no-resource' | 'damaged' | 'destroyed'
@@ -79,6 +79,8 @@ export default function EntityLifecycle() {
   const [typeIdx, setTypeIdx] = useState(0)
   const [highlightState, setHighlightState] = useState<EntityState | null>(null)
   const [zoom, setZoom] = useState(1)
+  const [center, setCenter] = useState({ x: SVG_W / 2, y: SVG_H / 2 })
+  const dragRef = useRef<{ x: number; y: number } | null>(null)
 
   const entityType = ENTITY_TYPES[typeIdx]
   const states = entityType.states
@@ -95,15 +97,31 @@ export default function EntityLifecycle() {
 
   const stateIndex = (s: EntityState) => states.indexOf(s)
 
-  // ViewBox with zoom centered on the diagram
+  // ViewBox follows zoom and the dragged center
   const vbW = SVG_W / zoom
   const vbH = SVG_H / zoom
-  const vbX = (SVG_W - vbW) / 2
-  const vbY = (SVG_H - vbH) / 2
+  const vbX = center.x - vbW / 2
+  const vbY = center.y - vbH / 2
 
   const zoomIn = () => setZoom(z => Math.min(4, z * 1.25))
   const zoomOut = () => setZoom(z => Math.max(0.5, z / 1.25))
-  const zoomReset = () => setZoom(1)
+  const zoomReset = () => { setZoom(1); setCenter({ x: SVG_W / 2, y: SVG_H / 2 }) }
+
+  const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v))
+  const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId)
+    dragRef.current = { x: e.clientX, y: e.clientY }
+  }
+  const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const last = dragRef.current
+    if (!last) return
+    const unitsPerPx = vbW / e.currentTarget.getBoundingClientRect().width
+    const dx = (e.clientX - last.x) * unitsPerPx
+    const dy = (e.clientY - last.y) * unitsPerPx
+    dragRef.current = { x: e.clientX, y: e.clientY }
+    setCenter(c => ({ x: clamp(c.x - dx, SVG_W), y: clamp(c.y - dy, SVG_H) }))
+  }
+  const endDrag = () => { dragRef.current = null }
 
   return (
     <div>
@@ -126,7 +144,12 @@ export default function EntityLifecycle() {
         </div>
       </div>
 
-      <svg viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`} style={{ width: '100%', maxWidth: SVG_W, background: '#0d1117', borderRadius: 4, marginTop: 8 }}>
+      <svg viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}
+        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag}
+        style={{
+          width: '100%', maxWidth: SVG_W, background: '#0d1117', borderRadius: 4, marginTop: 8,
+          cursor: 'grab', touchAction: zoom > 1 ? 'none' : 'pan-y',
+        }}>
         <defs>
           <marker id="lifecycle-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
             <polygon points="0 0, 8 3, 0 6" fill="#ffffff40" />

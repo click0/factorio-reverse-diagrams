@@ -84,18 +84,17 @@ export function createState(nestCount: number): BiterState {
   return { grid, pollution, nests, biters: [], tick: 0, factoryX: fx, factoryY: fy, kills: 0 }
 }
 
-// Simple A* pathfinding
+// Simple A* pathfinding (4-directional, unit cost)
 function findPath(grid: CellType[], fromX: number, fromY: number, toX: number, toY: number): { x: number; y: number }[] {
   const key = (x: number, y: number) => y * GRID + x
-  const open = new Map<number, { x: number; y: number; g: number; f: number; parent: number | null }>()
-  const closed = new Set<number>()
-
-  const startKey = key(fromX, fromY)
   const h = (x: number, y: number) => Math.abs(x - toX) + Math.abs(y - toY)
-  open.set(startKey, { x: fromX, y: fromY, g: 0, f: h(fromX, fromY), parent: null })
+  const open = new Map<number, { x: number; y: number; g: number; f: number }>()
+  const closed = new Set<number>()
+  const cameFrom = new Map<number, number>()
 
-  let iterations = 0
-  while (open.size > 0 && iterations++ < 500) {
+  open.set(key(fromX, fromY), { x: fromX, y: fromY, g: 0, f: h(fromX, fromY) })
+
+  while (open.size > 0) {
     // Find lowest f
     let bestKey = -1
     let bestF = Infinity
@@ -108,35 +107,25 @@ function findPath(grid: CellType[], fromX: number, fromY: number, toX: number, t
     closed.add(bestKey)
 
     if (current.x === toX && current.y === toY) {
-      // Reconstruct path
       const path: { x: number; y: number }[] = []
-      let node: typeof current | undefined = current
-      while (node) {
-        path.unshift({ x: node.x, y: node.y })
-        node = node.parent !== null ? [...open.values(), ...Array.from(closed).map(k => {
-          const x = k % GRID, y = Math.floor(k / GRID)
-          return { x, y, g: 0, f: 0, parent: null }
-        })].find(() => false) : undefined
-        // Simplified: just use direct path since full reconstruction is complex
-        break
+      for (let k: number | undefined = bestKey; k !== undefined; k = cameFrom.get(k)) {
+        path.push({ x: k % GRID, y: Math.floor(k / GRID) })
       }
-      return path.length > 0 ? path : directPath(fromX, fromY, toX, toY, grid)
+      return path.reverse()
     }
 
-    // Neighbors (4-directional)
     for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
       const nx = current.x + dx
       const ny = current.y + dy
       if (nx < 0 || nx >= GRID || ny < 0 || ny >= GRID) continue
       const nk = key(nx, ny)
-      if (closed.has(nk)) continue
-      const cell = grid[ny * GRID + nx]
-      if (cell === 'water') continue // can't cross water
+      if (closed.has(nk) || grid[nk] === 'water') continue
 
       const g = current.g + 1
       const existing = open.get(nk)
       if (!existing || g < existing.g) {
-        open.set(nk, { x: nx, y: ny, g, f: g + h(nx, ny), parent: bestKey })
+        open.set(nk, { x: nx, y: ny, g, f: g + h(nx, ny) })
+        cameFrom.set(nk, bestKey)
       }
     }
   }
@@ -175,6 +164,32 @@ function getBiterType(evolution: number): Biter['type'] {
   return 'small'
 }
 
+const DIFFUSION_PASSES = 6
+const POLLUTION_SPREAD = 0.2 // share passed to each of the 4 neighbours per pass
+const POLLUTION_RETENTION = 0.995 // per pass
+
+function diffuse(src: Float64Array): Float64Array {
+  const next = new Float64Array(src.length)
+  for (let y = 0; y < GRID; y++) {
+    for (let x = 0; x < GRID; x++) {
+      const i = y * GRID + x
+      const val = src[i] * POLLUTION_RETENTION
+      if (val <= 0) continue
+      const spread = val * POLLUTION_SPREAD
+      let remaining = val
+      for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+        const nx = x + dx, ny = y + dy
+        if (nx >= 0 && nx < GRID && ny >= 0 && ny < GRID) {
+          next[ny * GRID + nx] += spread
+          remaining -= spread
+        }
+      }
+      next[i] += remaining
+    }
+  }
+  return next
+}
+
 export function advanceTick(state: BiterState, evolution: number, pollutionRate: number): BiterState {
   const { grid, nests, factoryX, factoryY } = state
   const pollution = new Float64Array(state.pollution)
@@ -192,25 +207,9 @@ export function advanceTick(state: BiterState, evolution: number, pollutionRate:
     }
   }
 
-  // 2. Pollution diffusion (simplified, multiple passes for faster spread)
-  const nextPoll = new Float64Array(pollution.length)
-  for (let y = 0; y < GRID; y++) {
-    for (let x = 0; x < GRID; x++) {
-      const i = y * GRID + x
-      const val = pollution[i]
-      if (val <= 0) continue
-      const spread = val * 0.08
-      let remaining = val
-      for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
-        const nx = x + dx, ny = y + dy
-        if (nx >= 0 && nx < GRID && ny >= 0 && ny < GRID) {
-          nextPoll[ny * GRID + nx] += spread
-          remaining -= spread
-        }
-      }
-      nextPoll[i] += Math.max(0, remaining * 0.97) // slight decay
-    }
-  }
+  // 2. Pollution diffusion: several passes per tick so the cloud reaches the nests quickly
+  let nextPoll: Float64Array = pollution
+  for (let pass = 0; pass < DIFFUSION_PASSES; pass++) nextPoll = diffuse(nextPoll)
 
   // 3. Nests absorb pollution and spawn biters
   for (const nest of newNests) {
