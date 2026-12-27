@@ -1,29 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-
-// Productivity module tiers
-const MODULES = [
-  { tier: 1, prodBonus: 0.04, speedPenalty: -0.05, energyPenalty: 0.40, pollutionBonus: 0.05, costIPE: 50 },
-  { tier: 2, prodBonus: 0.06, speedPenalty: -0.10, energyPenalty: 0.60, pollutionBonus: 0.10, costIPE: 200 },
-  { tier: 3, prodBonus: 0.10, speedPenalty: -0.15, energyPenalty: 0.80, pollutionBonus: 0.15, costIPE: 1000 },
-]
-
-// Recipes with approximate iron-plate-equivalent values and craft times (seconds)
-const RECIPES = [
-  { id: 'greenCircuit',  valueIPE: 3.5,  craftTime: 0.5  },
-  { id: 'redCircuit',    valueIPE: 14,   craftTime: 6    },
-  { id: 'blueCircuit',   valueIPE: 70,   craftTime: 10   },
-  { id: 'rocketControl', valueIPE: 200,  craftTime: 30   },
-  { id: 'lowDensity',    valueIPE: 40,   craftTime: 20   },
-  { id: 'rocketFuel',    valueIPE: 20,   craftTime: 30   },
-]
-
-// Machine tiers: craft speed multiplier and module slots
-const MACHINES = [
-  { id: 'assembler1', speed: 0.5,  slots: 0 },
-  { id: 'assembler2', speed: 0.75, slots: 2 },
-  { id: 'assembler3', speed: 1.25, slots: 4 },
-]
+import { MACHINES, MODULES, RECIPES, SILO } from './payoffData'
 
 const CHART_W = 700
 const CHART_H = 260
@@ -37,20 +14,20 @@ export default function ProdModulePayoff() {
 
   const mod = MODULES[moduleTier]
   const recipe = RECIPES[recipeIdx]
-  const machine = MACHINES[machineIdx]
+  const machine = recipe.silo ? SILO : MACHINES[machineIdx]
 
   const numModules = machine.slots
   const totalProdBonus = mod.prodBonus * numModules
   const totalSpeedPenalty = mod.speedPenalty * numModules
   const effectiveSpeed = machine.speed * (1 + totalSpeedPenalty)
-  const totalModuleCost = mod.costIPE * numModules
+  const totalModuleCost = mod.cost * numModules
 
   const payoff = useMemo(() => {
     if (numModules === 0) {
       return { craftsToPayoff: Infinity, timeToPayoff: Infinity, extraPerMin: 0 }
     }
 
-    const extraOutputPerCraft = recipe.valueIPE * totalProdBonus
+    const extraOutputPerCraft = recipe.value * totalProdBonus
     const craftsToPayoff = totalModuleCost / extraOutputPerCraft
     const timeToPayoff = craftsToPayoff * recipe.craftTime / effectiveSpeed
     const craftsPerMin = 60 / (recipe.craftTime / effectiveSpeed)
@@ -67,8 +44,8 @@ export default function ProdModulePayoff() {
 
     for (let i = 0; i <= steps; i++) {
       const craft = (i / steps) * maxCrafts
-      const withoutMod = craft * recipe.valueIPE
-      const withMod = craft * recipe.valueIPE * (1 + totalProdBonus) - totalModuleCost
+      const withoutMod = craft * recipe.value
+      const withMod = craft * recipe.value * (1 + totalProdBonus) - totalModuleCost
       points.push({ craft, withMod, withoutMod })
     }
     return { points, maxCrafts }
@@ -87,18 +64,6 @@ export default function ProdModulePayoff() {
     if (seconds < 60) return `${seconds.toFixed(1)}s`
     if (seconds < 3600) return `${(seconds / 60).toFixed(1)}m`
     return `${(seconds / 3600).toFixed(1)}h`
-  }
-
-  const recipeLabel = (id: string): string => {
-    const keyMap: Record<string, string> = {
-      greenCircuit: 'prodModule.greenCircuit',
-      redCircuit: 'prodModule.redCircuit',
-      blueCircuit: 'prodModule.blueCircuit',
-      rocketControl: 'prodModule.rocketControl',
-      lowDensity: 'prodModule.lowDensity',
-      rocketFuel: 'prodModule.rocketFuel',
-    }
-    return t(keyMap[id] || id)
   }
 
   // Break-even x position for the vertical marker
@@ -123,16 +88,18 @@ export default function ProdModulePayoff() {
           <select value={recipeIdx} onChange={(e) => setRecipeIdx(Number(e.target.value))}
             style={{ background: 'var(--bg-surface)', color: 'inherit', border: '1px solid var(--border)', borderRadius: 4, padding: '4px 8px' }}>
             {RECIPES.map((r, i) => (
-              <option key={r.id} value={i}>{recipeLabel(r.id)}</option>
+              <option key={r.id} value={i}>{t(`prodModule.${r.id}`)}</option>
             ))}
           </select>
         </div>
         <div className="control-group">
           <label>{t('prodModule.machine')}:</label>
-          {MACHINES.map((m, i) => (
-            <button key={i} className={`btn ${machineIdx === i ? 'active' : ''}`}
+          {recipe.silo ? (
+            <button className="btn active">{t('prodModule.silo')}</button>
+          ) : MACHINES.map((m, i) => (
+            <button key={m.id} className={`btn ${machineIdx === i ? 'active' : ''}`}
               onClick={() => setMachineIdx(i)}>
-              {m.id.replace('assembler', 'Asm ')}
+              {t(`ratios.machine.${m.id}`)}
             </button>
           ))}
         </div>
@@ -171,7 +138,7 @@ export default function ProdModulePayoff() {
           <>
             <line x1={breakEvenX} y1={PAD} x2={breakEvenX} y2={CHART_H - PAD}
               stroke="#ffffff40" strokeWidth={1} strokeDasharray="3,3" />
-            <circle cx={breakEvenX} cy={yScale(payoff.craftsToPayoff * recipe.valueIPE)} r={4}
+            <circle cx={breakEvenX} cy={yScale(payoff.craftsToPayoff * recipe.value)} r={4}
               fill="#4caf50" stroke="#fff" strokeWidth={1} />
             <text x={breakEvenX} y={PAD - 6} textAnchor="middle" fill="#ffffff80" fontSize={9}>
               {t('prodModule.breakEven')}
@@ -222,7 +189,9 @@ export default function ProdModulePayoff() {
           value={numModules > 0 ? `${(totalSpeedPenalty * 100).toFixed(1)}%` : '--'}
           color="#f44336"
         />
+        <Stat label={t('prodModule.moduleCost')} value={totalModuleCost > 0 ? totalModuleCost.toFixed(0) : '--'} />
       </div>
+      <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 12 }}>{t('prodModule.note')}</p>
     </div>
   )
 }

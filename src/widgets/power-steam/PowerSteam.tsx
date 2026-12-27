@@ -2,17 +2,12 @@ import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 // Factorio 2.0 steam power constants
-const BOILER_CONSUMPTION_MW = 1.8 // MW fuel consumed per boiler
-const BOILER_WATER_RATE = 60 // water/s consumed and output as steam
-const STEAM_ENGINE_OUTPUT_KW = 900 // kW per steam engine
-const STEAM_ENGINE_STEAM_RATE = 30 // steam/s consumed per engine
+const BOILER_WATER_RATE = 6 // water/s consumed per boiler; 1 water expands to 10 steam
+const BOILER_STEAM_RATE = 60 // steam/s produced per boiler
+const STEAM_ENGINE_OUTPUT_KW = 900 // kW per steam engine, using 30 steam/s
 const OFFSHORE_PUMP_RATE = 1200 // water/s per offshore pump
 
-// Perfect ratio: 1 pump : 20 boilers : 40 engines = 36 MW
-const PERFECT_RATIO_PUMPS = 1
-const PERFECT_RATIO_BOILERS = 20
-const PERFECT_RATIO_ENGINES = 40
-const PERFECT_RATIO_MW = 36
+// Perfect ratio: 1 pump : 200 boilers : 400 engines = 360 MW
 
 // Fuel values in MJ
 const FUELS: { id: string; key: string; mj: number }[] = [
@@ -34,25 +29,17 @@ function calculateSteamSetup(targetMW: number) {
   // Boilers needed: each feeds 2 steam engines (60 steam/s output, 30 steam/s per engine)
   const boilers = Math.ceil(engines / 2)
 
-  // Offshore pumps needed: each supplies 1200 water/s, each boiler needs 60 water/s
+  // Offshore pumps needed: each supplies 1200 water/s, each boiler needs 6 water/s
   const pumps = Math.ceil((boilers * BOILER_WATER_RATE) / OFFSHORE_PUMP_RATE)
 
-  // Actual power output
+  // Power the built engines can deliver, and the share of it the target uses
   const actualMW = (engines * STEAM_ENGINE_OUTPUT_KW) / 1000
-
-  // Efficiency: how close to perfect ratio alignment
-  // Check if we're at a perfect multiple
-  const perfectMultiple = targetMW / PERFECT_RATIO_MW
-  const nearestPerfect = Math.round(perfectMultiple)
-  const perfectEngines = nearestPerfect * PERFECT_RATIO_ENGINES
-  const efficiency = perfectEngines > 0
-    ? Math.min(100, (targetMW / (nearestPerfect * PERFECT_RATIO_MW)) * 100)
-    : 100
+  const utilization = (targetMW / actualMW) * 100
 
   // Water consumption
   const waterPerSec = boilers * BOILER_WATER_RATE
 
-  return { engines, boilers, pumps, actualMW, efficiency, waterPerSec }
+  return { engines, boilers, pumps, actualMW, utilization, waterPerSec }
 }
 
 export default function PowerSteam() {
@@ -62,17 +49,13 @@ export default function PowerSteam() {
 
   const fuel = FUELS[fuelIndex]
 
-  const { engines, boilers, pumps, actualMW, efficiency, waterPerSec } = useMemo(
+  const { engines, boilers, pumps, actualMW, utilization, waterPerSec } = useMemo(
     () => calculateSteamSetup(targetMW),
     [targetMW]
   )
 
-  // Fuel consumption: each boiler consumes 1.8 MW = 1.8 MJ/s of fuel
-  const fuelPerSecPerBoiler = BOILER_CONSUMPTION_MW / fuel.mj
-  const totalFuelPerSec = useMemo(
-    () => fuelPerSecPerBoiler * boilers,
-    [fuelPerSecPerBoiler, boilers]
-  )
+  // Boilers burn only what the steam demand requires: 1 MW = 1 MJ/s of fuel at 100% efficiency
+  const totalFuelPerSec = targetMW / fuel.mj
 
   // Ratios for display
   const ratioStr = `${pumps} : ${boilers} : ${engines}`
@@ -86,7 +69,7 @@ export default function PowerSteam() {
           <input
             type="range"
             min={1}
-            max={360}
+            max={1080}
             step={1}
             value={targetMW}
             onChange={(e) => setTargetMW(Number(e.target.value))}
@@ -130,7 +113,7 @@ export default function PowerSteam() {
         {/* Arrow pump → boiler */}
         <line x1={150} y1={80} x2={200} y2={80} stroke="#ffffff60" strokeWidth={2} />
         <polygon points="198,74 210,80 198,86" fill="#ffffff60" />
-        <text x={180} y={68} textAnchor="middle" fill="#ffffff50" fontSize={9}>
+        <text x={180} y={38} textAnchor="middle" fill="#ffffffa0" fontSize={11}>
           {waterPerSec} {t('steam.waterPerSec')}
         </text>
 
@@ -146,8 +129,8 @@ export default function PowerSteam() {
         {/* Arrow boiler → engine */}
         <line x1={330} y1={80} x2={380} y2={80} stroke="#ffffff60" strokeWidth={2} />
         <polygon points="378,74 390,80 378,86" fill="#ffffff60" />
-        <text x={360} y={68} textAnchor="middle" fill="#ffffff50" fontSize={9}>
-          steam
+        <text x={360} y={38} textAnchor="middle" fill="#ffffffa0" fontSize={11}>
+          {boilers * BOILER_STEAM_RATE} {t('steam.steamPerSec')}
         </text>
 
         {/* Engine box */}
@@ -163,7 +146,7 @@ export default function PowerSteam() {
         <line x1={530} y1={80} x2={570} y2={80} stroke="#4caf50" strokeWidth={2} />
         <polygon points="568,74 580,80 568,86" fill="#4caf50" />
         <text x={580} y={68} textAnchor="end" fill="#4caf50" fontSize={10} fontWeight={700}>
-          {actualMW} MW
+          {+actualMW.toFixed(1)} MW
         </text>
 
         {/* Fuel input arrow to boiler */}
@@ -183,9 +166,9 @@ export default function PowerSteam() {
         <Stat label={t('steam.fuelPerSec')} value={`${totalFuelPerSec.toFixed(2)}/s`} sub={t(fuel.key)} />
         <Stat label={t('steam.ratio')} value={ratioStr} sub={`${t('steam.pumps')} : ${t('steam.boilers')} : ${t('steam.engines')}`} />
         <Stat
-          label={t('steam.efficiency')}
-          value={`${efficiency.toFixed(1)}%`}
-          color={efficiency >= 99.9 ? '#4caf50' : '#ff9800'}
+          label={t('steam.utilization')}
+          value={`${utilization.toFixed(1)}%`}
+          color={utilization >= 99.9 ? '#4caf50' : '#ff9800'}
         />
         <Stat label={t('steam.waterPerSec')} value={`${waterPerSec}/s`} />
       </div>

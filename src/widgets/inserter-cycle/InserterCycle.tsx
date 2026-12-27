@@ -11,13 +11,14 @@ interface InserterType {
   stackSize: number
 }
 
+// A full cycle (two swings + pickup + drop) matches the 2.0 chest-to-chest timings: 76/70/48/24 ticks
 const INSERTER_TYPES: InserterType[] = [
-  { id: 'burner', color: '#8a6a3a', pickupTicks: 3, dropTicks: 3, rotationTicks: 52, stackSize: 1 },
-  { id: 'basic', color: '#e0a020', pickupTicks: 3, dropTicks: 3, rotationTicks: 26, stackSize: 1 },
-  { id: 'long', color: '#e04040', pickupTicks: 3, dropTicks: 3, rotationTicks: 40, stackSize: 1 },
-  { id: 'fast', color: '#4080e0', pickupTicks: 2, dropTicks: 2, rotationTicks: 17, stackSize: 1 },
-  { id: 'stack', color: '#40e080', pickupTicks: 2, dropTicks: 2, rotationTicks: 17, stackSize: 12 },
-  { id: 'bulk', color: '#9c27b0', pickupTicks: 2, dropTicks: 2, rotationTicks: 17, stackSize: 16 },
+  { id: 'burner', color: '#8a6a3a', pickupTicks: 3, dropTicks: 3, rotationTicks: 35, stackSize: 1 },
+  { id: 'basic', color: '#e0a020', pickupTicks: 3, dropTicks: 3, rotationTicks: 32, stackSize: 1 },
+  { id: 'long', color: '#e04040', pickupTicks: 3, dropTicks: 3, rotationTicks: 21, stackSize: 1 },
+  { id: 'fast', color: '#4080e0', pickupTicks: 2, dropTicks: 2, rotationTicks: 10, stackSize: 1 },
+  { id: 'stack', color: '#40e080', pickupTicks: 2, dropTicks: 2, rotationTicks: 10, stackSize: 16 },
+  { id: 'bulk', color: '#9c27b0', pickupTicks: 2, dropTicks: 2, rotationTicks: 10, stackSize: 12 },
 ]
 
 const W = 500

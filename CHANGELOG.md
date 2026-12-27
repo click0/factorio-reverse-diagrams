@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Common Ratios widget** — interactive production ratio calculator: green/red/blue circuit, steel, rocket fuel, science pack ratios; assembler tier selector (1/2/3/EM Plant); productivity module toggle with automatic recalculation
 - **Oil Refining widget** — SVG oil processing flow diagram: Basic/Advanced/Coal Liquefaction modes; target petroleum slider; calculates refineries, heavy/light cracking plants, water consumption; flow arrows scaled by throughput
-- **Power Steam widget** — steam power ratio calculator: target MW slider (1-360); auto-calculates offshore pumps, boilers, steam engines; fuel type selector (wood/coal/solid/rocket/nuclear); SVG chain diagram
+- **Power Steam widget** — steam power ratio calculator: target MW slider (1-1080); auto-calculates offshore pumps, boilers, steam engines; fuel type selector (wood/coal/solid/rocket/nuclear); SVG chain diagram
 - **Cargo Wagon Transfer widget** — wagon loading throughput calculator: 6 inserter types, stack bonus research (0-7), item stack size; calculates items/sec and fill time; comparison table
 - **Fluid Wagon Transfer widget** — fluid wagon throughput calculator: pump count (1-3), wagon count, pipe distance comparison; SVG wagon diagram; wagon vs pipe throughput bar chart
 - **Material Processing widget** — smelting time calculator: 4 furnace types (stone/steel/electric/foundry), furnace count slider; table with all smelting recipes, effective time, items/min
@@ -27,6 +27,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Balancers** — schematics rebuilt so every belt is connected; 4→4 with 4 splitters is no longer marked throughput unlimited; the unbalanced 3-splitter "4→4 compact" is replaced by a 6-splitter throughput-unlimited 4→4; 6→6 uses loopback belts
 - **Biter AI** — A* now returns the real path around water; pollution reaches nests faster, so the first wave spawns within about 30 ticks at default settings
 - **Entity Lifecycle** — the zoomed diagram can be dragged
+- **Cheat sheet data updated to Factorio 2.0** (source: wiki.factorio.com):
+  - Steam: 1 pump : 200 boilers : 400 engines; capacity used replaces the misleading efficiency figure
+  - Fluid wagon: 50,000 units, pumps 1,200/s; pipelines modelled with the 2.0 rules (no loss up to 320 tiles)
+  - Common ratios: counts are computed from recipes and depend on machine type and productivity; added a final-product machine count
+  - Inserters: bulk (up to 12) and stack (up to 16) capacities were swapped; measured cycle times and real research costs; Cargo Wagon shares the same data
+  - Material processing: foundry casts from molten metal, uses 2.5 MW and counts its +50% productivity
+  - Module payoffs: module and product costs are built up from recipes; Rocket Control Unit (removed in 2.0) replaced by Rocket Part
+  - Vehicle fuel: real top speeds per vehicle and fuel, burn time from actual engine power
+  - Inserter Cycle, New Machines and Power Calculator corrected to match
 - **Sidebar** — the section of the open diagram expands when navigating from Home or with prev/next
 
 ## [0.44.0] - 2026-04-13

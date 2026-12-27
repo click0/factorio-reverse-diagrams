@@ -12,25 +12,29 @@ interface Furnace {
 
 interface Recipe {
   id: string
-  nameKey: string
   baseTime: number
-  inputCount: number
-  highlight: boolean
+  output: number
 }
 
 const FURNACES: Furnace[] = [
-  { id: 'stone-furnace', speed: 1.0, moduleSlots: 0, baseProd: 0, power: 'Fuel', color: '#8a7a6a' },
-  { id: 'steel-furnace', speed: 2.0, moduleSlots: 0, baseProd: 0, power: 'Fuel', color: '#a0a0a0' },
-  { id: 'electric-furnace', speed: 2.0, moduleSlots: 2, baseProd: 0, power: '180kW', color: '#c0c0c0' },
-  { id: 'foundry', speed: 4.0, moduleSlots: 4, baseProd: 0.5, power: '800kW', color: '#ff5722' },
+  { id: 'stone-furnace', speed: 1.0, moduleSlots: 0, baseProd: 0, power: '90 kW', color: '#8a7a6a' },
+  { id: 'steel-furnace', speed: 2.0, moduleSlots: 0, baseProd: 0, power: '90 kW', color: '#a0a0a0' },
+  { id: 'electric-furnace', speed: 2.0, moduleSlots: 2, baseProd: 0, power: '180 kW', color: '#c0c0c0' },
+  { id: 'foundry', speed: 4.0, moduleSlots: 4, baseProd: 0.5, power: '2.5 MW', color: '#ff5722' },
 ]
 
-const RECIPES: Recipe[] = [
-  { id: 'iron-plate', nameKey: 'material.ironOre', baseTime: 3.2, inputCount: 1, highlight: true },
-  { id: 'copper-plate', nameKey: 'material.copperOre', baseTime: 3.2, inputCount: 1, highlight: true },
-  { id: 'steel-plate', nameKey: 'material.steelPlate', baseTime: 16, inputCount: 5, highlight: true },
-  { id: 'stone-brick', nameKey: 'material.stoneBrick', baseTime: 3.2, inputCount: 1, highlight: false },
-  { id: 'iron-plate-foundry', nameKey: 'material.ironPlate', baseTime: 3.2, inputCount: 1, highlight: false },
+const SMELTING: Recipe[] = [
+  { id: 'ironOre', baseTime: 3.2, output: 1 },
+  { id: 'copperOre', baseTime: 3.2, output: 1 },
+  { id: 'steelPlate', baseTime: 16, output: 1 },
+  { id: 'stoneBrick', baseTime: 3.2, output: 1 },
+]
+
+// The foundry does not smelt ore: it casts plates from molten metal
+const CASTING: Recipe[] = [
+  { id: 'castIron', baseTime: 3.2, output: 2 },
+  { id: 'castCopper', baseTime: 3.2, output: 2 },
+  { id: 'castSteel', baseTime: 3.2, output: 1 },
 ]
 
 const thStyle: React.CSSProperties = {
@@ -54,9 +58,9 @@ export default function MaterialProcessing() {
   const furnace = FURNACES[selectedFurnace]
 
   const tableData = useMemo(() => {
-    return RECIPES.map((recipe) => {
+    return (furnace.id === 'foundry' ? CASTING : SMELTING).map((recipe) => {
       const effectiveTime = recipe.baseTime / furnace.speed
-      const perFurnace = 60 / effectiveTime
+      const perFurnace = (60 / effectiveTime) * recipe.output * (1 + furnace.baseProd)
       const total = perFurnace * furnaceCount
       return {
         ...recipe,
@@ -65,7 +69,7 @@ export default function MaterialProcessing() {
         total,
       }
     })
-  }, [selectedFurnace, furnaceCount, furnace.speed])
+  }, [furnace, furnaceCount])
 
   return (
     <div>
@@ -76,10 +80,6 @@ export default function MaterialProcessing() {
             <button
               key={f.id}
               className={`btn ${selectedFurnace === i ? 'active' : ''}`}
-              style={{
-                borderColor: selectedFurnace === i ? f.color : undefined,
-                color: selectedFurnace === i ? f.color : undefined,
-              }}
               onClick={() => setSelectedFurnace(i)}
             >
               {t(`material.${furnaceKey(f.id)}`)}
@@ -150,12 +150,12 @@ export default function MaterialProcessing() {
                 <td
                   style={{
                     ...tdStyle,
-                    color: row.highlight ? 'var(--accent)' : 'var(--text-secondary)',
+                    color: 'var(--accent)',
                     fontFamily: 'inherit',
-                    fontWeight: row.highlight ? 600 : 400,
+                    fontWeight: 600,
                   }}
                 >
-                  {t(row.nameKey)}
+                  {t(`material.${row.id}`)}
                 </td>
                 <td style={{ ...tdStyle, color: 'var(--text-secondary)' }}>
                   {row.baseTime.toFixed(1)}s

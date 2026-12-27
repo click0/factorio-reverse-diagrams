@@ -57,7 +57,7 @@ export default function PowerCalculator() {
   const nuclearOutput = calcNuclearOutput(nuclearReactors, nuclearLayout)
   const heatExchangers = Math.ceil(nuclearOutput / 10000) // 10MW per heat exchanger
   const steamTurbines = Math.ceil(nuclearOutput / 5820) // 5.82MW per turbine
-  const offshorePumps = Math.ceil(steamTurbines / 20) // ~20 turbines per pump
+  const offshorePumps = Math.ceil(steamTurbines / 200) // 200 turbines per pump (6 water/s each)
 
   // Day/night cycle data for chart
   const cycleData = []
