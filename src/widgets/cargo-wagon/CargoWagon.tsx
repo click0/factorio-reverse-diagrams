@@ -1,67 +1,20 @@
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-
-interface InserterDef {
-  id: string
-  label: string
-  color: string
-  baseRate: number // items/s at stack size 1
-  scalable: boolean // whether stack bonus research applies
-}
-
-const INSERTER_DEFS: InserterDef[] = [
-  { id: 'burner', label: 'cargo.burner', color: '#8a6a3a', baseRate: 0.6, scalable: false },
-  { id: 'basic', label: 'cargo.basic', color: '#e0a020', baseRate: 0.83, scalable: false },
-  { id: 'longHanded', label: 'cargo.longHanded', color: '#e04040', baseRate: 1.2, scalable: false },
-  { id: 'fast', label: 'cargo.fast', color: '#4080e0', baseRate: 2.31, scalable: false },
-  { id: 'stack', label: 'cargo.stack', color: '#40e080', baseRate: 2.31, scalable: true },
-  { id: 'bulk', label: 'cargo.bulk', color: '#9c27b0', baseRate: 2.31, scalable: true },
-]
+import { INSERTERS, itemsPerSecond } from '../../data/inserters'
 
 const WAGON_SLOTS = 40
 
-// Stack inserter throughput by stack bonus research level
-// stack_size = 1 + bonus, throughput = stack_size / swing_time (0.433s)
-const STACK_THROUGHPUT: Record<number, number> = {
-  0: 2.31,   // stack 1
-  1: 4.62,   // stack 2
-  2: 9.23,   // stack 4
-  3: 13.85,  // stack 8 (diminishing)
-  4: 18.46,  // stack 12
-  5: 23.08,  // stack 16
-  6: 27.69,  // stack 20
-  7: 32.31,  // stack 24
-}
-
-// Bulk inserter has higher stack cap — same formula but higher values at top levels
-const BULK_THROUGHPUT: Record<number, number> = {
-  0: 2.31,
-  1: 4.62,
-  2: 9.23,
-  3: 18.46,
-  4: 27.69,
-  5: 36.92,
-  6: 46.15,
-  7: 55.38,
-}
-
-function getInserterRate(ins: InserterDef, stackLevel: number): number {
-  if (!ins.scalable) return ins.baseRate
-  if (ins.id === 'bulk') return BULK_THROUGHPUT[stackLevel] ?? ins.baseRate
-  return STACK_THROUGHPUT[stackLevel] ?? ins.baseRate
-}
-
 export default function CargoWagon() {
   const { t } = useTranslation()
-  const [inserterIdx, setInserterIdx] = useState(4) // stack inserter default
+  const [inserterIdx, setInserterIdx] = useState(4) // bulk inserter default
   const [inserterCount, setInserterCount] = useState(6)
   const [stackLevel, setStackLevel] = useState(0)
   const [itemStackSize, setItemStackSize] = useState(50)
 
-  const ins = INSERTER_DEFS[inserterIdx]
+  const ins = INSERTERS[inserterIdx]
 
   const results = useMemo(() => {
-    const perInserter = getInserterRate(ins, stackLevel)
+    const perInserter = itemsPerSecond(ins, stackLevel)
     const totalRate = perInserter * inserterCount
     const totalItems = WAGON_SLOTS * itemStackSize
     const fillTime = totalItems / totalRate
@@ -75,11 +28,10 @@ export default function CargoWagon() {
       <div className="controls-row">
         <div className="control-group">
           <label>{t('cargo.inserterType')}:</label>
-          {INSERTER_DEFS.map((def, i) => (
+          {INSERTERS.map((def, i) => (
             <button key={def.id} className={`btn ${i === inserterIdx ? 'active' : ''}`}
-              style={i === inserterIdx ? { borderColor: def.color, color: def.color } : {}}
-              onClick={() => { setInserterIdx(i); setStackLevel(0) }}>
-              {t(def.label)}
+              onClick={() => setInserterIdx(i)}>
+              {t(`cargo.${def.id}`)}
             </button>
           ))}
         </div>
@@ -95,17 +47,15 @@ export default function CargoWagon() {
         </div>
       </div>
 
-      {/* Stack bonus research level (only for stack/bulk) */}
-      {ins.scalable && (
-        <div className="controls-row">
-          <div className="control-group">
-            <label>{t('cargo.stackBonus')} ({t('cargo.level')}):</label>
-            <input type="range" min={0} max={7} value={stackLevel}
-              onChange={(e) => setStackLevel(Number(e.target.value))} />
-            <span style={{ fontSize: 13, color: 'var(--accent)', minWidth: 20, fontWeight: 700 }}>{stackLevel}</span>
-          </div>
+      {/* Stack bonus research level */}
+      <div className="controls-row">
+        <div className="control-group">
+          <label>{t('cargo.stackBonus')}:</label>
+          <input type="range" min={0} max={7} value={stackLevel}
+            onChange={(e) => setStackLevel(Number(e.target.value))} />
+          <span style={{ fontSize: 13, color: 'var(--accent)', minWidth: 20, fontWeight: 700 }}>{stackLevel}</span>
         </div>
-      )}
+      </div>
 
       {/* Item stack size input */}
       <div className="controls-row">
@@ -137,8 +87,8 @@ export default function CargoWagon() {
             </tr>
           </thead>
           <tbody>
-            {INSERTER_DEFS.map((def, i) => {
-              const rate = getInserterRate(def, def.scalable ? stackLevel : 0)
+            {INSERTERS.map((def, i) => {
+              const rate = itemsPerSecond(def, stackLevel)
               const total = rate * inserterCount
               const totalItems = WAGON_SLOTS * itemStackSize
               const time = totalItems / total
@@ -151,9 +101,9 @@ export default function CargoWagon() {
                     background: isActive ? `${def.color}15` : 'transparent',
                     cursor: 'pointer',
                   }}
-                  onClick={() => { setInserterIdx(i); if (!def.scalable) setStackLevel(0) }}>
+                  onClick={() => setInserterIdx(i)}>
                   <td style={{ ...tdStyle, color: def.color, fontWeight: isActive ? 700 : 400 }}>
-                    {t(def.label)}
+                    {t(`cargo.${def.id}`)}
                   </td>
                   <td style={tdStyle}>{rate.toFixed(2)}/s</td>
                   <td style={{ ...tdStyle, color: 'var(--accent)', fontWeight: 700 }}>{total.toFixed(2)}/s</td>

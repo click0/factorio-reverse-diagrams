@@ -17,15 +17,15 @@ const MACHINES: Machine[] = [
   { id: 'assembler-1', craftingSpeed: 0.5, moduleSlots: 0, baseProd: 0, powerKW: 75, pollution: 4, color: '#8a8a8a', category: 'assembler' },
   { id: 'assembler-2', craftingSpeed: 0.75, moduleSlots: 2, baseProd: 0, powerKW: 150, pollution: 3, color: '#4080e0', category: 'assembler' },
   { id: 'assembler-3', craftingSpeed: 1.25, moduleSlots: 4, baseProd: 0, powerKW: 375, pollution: 2, color: '#e9a820', category: 'assembler' },
-  { id: 'em-plant', craftingSpeed: 2.0, moduleSlots: 5, baseProd: 0.5, powerKW: 500, pollution: 0, color: '#2196f3', category: 'assembler' },
+  { id: 'em-plant', craftingSpeed: 2.0, moduleSlots: 5, baseProd: 0.5, powerKW: 2000, pollution: 0, color: '#2196f3', category: 'assembler' },
   // Furnaces
   { id: 'stone-furnace', craftingSpeed: 1.0, moduleSlots: 0, baseProd: 0, powerKW: 0, pollution: 2, color: '#8a7a6a', category: 'furnace' },
   { id: 'steel-furnace', craftingSpeed: 2.0, moduleSlots: 0, baseProd: 0, powerKW: 0, pollution: 4, color: '#a0a0a0', category: 'furnace' },
   { id: 'electric-furnace', craftingSpeed: 2.0, moduleSlots: 2, baseProd: 0, powerKW: 180, pollution: 1, color: '#c0c0c0', category: 'furnace' },
-  { id: 'foundry', craftingSpeed: 4.0, moduleSlots: 4, baseProd: 0.5, powerKW: 800, pollution: 0, color: '#ff5722', category: 'furnace' },
+  { id: 'foundry', craftingSpeed: 4.0, moduleSlots: 4, baseProd: 0.5, powerKW: 2500, pollution: 0, color: '#ff5722', category: 'furnace' },
   // Chemical
   { id: 'chemical-plant', craftingSpeed: 1.0, moduleSlots: 3, baseProd: 0, powerKW: 210, pollution: 4, color: '#4caf50', category: 'chemical' },
-  { id: 'biochamber', craftingSpeed: 2.0, moduleSlots: 4, baseProd: 0.5, powerKW: 400, pollution: 0, color: '#8bc34a', category: 'chemical' },
+  { id: 'biochamber', craftingSpeed: 2.0, moduleSlots: 4, baseProd: 0.5, powerKW: 500, pollution: 0, color: '#8bc34a', category: 'chemical' },
 ]
 
 export default function NewMachines() {

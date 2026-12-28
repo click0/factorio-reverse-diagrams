@@ -1,38 +1,38 @@
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-const WAGON_CAPACITY = 25000 // units per fluid wagon
-const PUMP_THROUGHPUT = 12000 // units/s per pump (Factorio 2.0)
+// Factorio 2.0, normal quality. Source: wiki.factorio.com (Fluid wagon, Pump, Fluid system)
+const WAGON_CAPACITY = 50000 // units per fluid wagon
+const PUMP_THROUGHPUT = 1200 // units/s per pump
 const MAX_PUMPS = 3 // connections per wagon
 
+// A pipeline up to 320 tiles long has no flow loss; only its end connections limit it.
+// Longer lines must be split by pumps, so one pump's rate becomes the limit.
+const PIPELINE_EXTENT = 320
+const PIPE_CONNECTION_LIMIT = 4200 // practical units/s per connection
+
+const TRAIN_SPEED = 30 // tiles/s, assumed average including acceleration
+
 function getPipeThroughput(distance: number): number {
-  if (distance < 10) return 6000
-  if (distance < 50) {
-    // Linear interpolation 6000 -> 3000 over 10..50
-    return 6000 - (distance - 10) * (3000 / 40)
-  }
-  if (distance < 200) {
-    // Linear interpolation 3000 -> 1000 over 50..200
-    return 3000 - (distance - 50) * (2000 / 150)
-  }
-  // 200+: interpolation 1000 -> 400 over 200..500
-  return Math.max(400, 1000 - (distance - 200) * (600 / 300))
+  return distance <= PIPELINE_EXTENT ? PIPE_CONNECTION_LIMIT : PUMP_THROUGHPUT
 }
 
 function getFillTime(pumps: number): number {
   return WAGON_CAPACITY / (pumps * PUMP_THROUGHPUT)
 }
 
+/** One train: fill, travel, unload, return */
 function getWagonThroughput(pumps: number, wagons: number, distance: number): number {
-  const fillTime = getFillTime(pumps)
-  // Transit time estimate: ~1.5 tiles/tick at 60 ticks/s => ~30 tiles/s average train speed
-  // Round trip = 2 * distance / speed + loading + unloading
-  const trainSpeed = 30 // tiles/s average
-  const transitTime = (2 * distance) / trainSpeed
-  const totalCycleTime = fillTime + transitTime + fillTime // fill + travel + unload + return
-  const totalCapacity = wagons * WAGON_CAPACITY
-  return totalCapacity / totalCycleTime
+  const cycle = 2 * getFillTime(pumps) + (2 * distance) / TRAIN_SPEED
+  return (wagons * WAGON_CAPACITY) / cycle
 }
+
+// In 2.0 every fluid flows at the same rate, so the choice only changes the picture
+const FLUIDS = [
+  { id: 'crudeOil', color: '#4a4a52' },
+  { id: 'water', color: '#1f6fc4' },
+  { id: 'sulfuricAcid', color: '#a89a10' },
+]
 
 const SVG_W = 520
 const SVG_H = 120
@@ -41,9 +41,10 @@ const BAR_H = 100
 
 export default function FluidWagon() {
   const { t } = useTranslation()
+  const [fluidIdx, setFluidIdx] = useState(0)
   const [pumps, setPumps] = useState(2)
   const [wagons, setWagons] = useState(2)
-  const [pipeDistance, setPipeDistance] = useState(50)
+  const [pipeDistance, setPipeDistance] = useState(500)
 
   const fillTime = useMemo(() => getFillTime(pumps), [pumps])
   const throughputPerWagon = useMemo(() => pumps * PUMP_THROUGHPUT, [pumps])
@@ -66,6 +67,18 @@ export default function FluidWagon() {
 
   return (
     <div>
+      <div className="controls-row">
+        <div className="control-group">
+          <label>{t('fluidWagon.fluid')}:</label>
+          {FLUIDS.map((f, i) => (
+            <button key={f.id} className={`btn ${fluidIdx === i ? 'active' : ''}`} onClick={() => setFluidIdx(i)}>
+              {t(`fluidWagon.${f.id}`)}
+            </button>
+          ))}
+        </div>
+        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{t('fluidWagon.fluidNote')}</span>
+      </div>
+
       {/* Pump count selector */}
       <div className="controls-row">
         <div className="control-group">
@@ -103,7 +116,7 @@ export default function FluidWagon() {
           <input
             type="range"
             min={1}
-            max={500}
+            max={3000}
             step={1}
             value={pipeDistance}
             onChange={(e) => setPipeDistance(Number(e.target.value))}
@@ -126,20 +139,23 @@ export default function FluidWagon() {
           width={wagonW}
           height={wagonH}
           rx={6}
-          fill="#1a2233"
+          fill={FLUIDS[fluidIdx].color}
           stroke="#4080e0"
           strokeWidth={2}
         />
         {/* Wagon label */}
         <text
           x={wagonX + wagonW / 2}
-          y={wagonY + wagonH / 2 + 4}
+          y={wagonY + wagonH / 2 + 14}
           textAnchor="middle"
           fill="#ffffffcc"
           fontSize={12}
           fontFamily="monospace"
         >
           {WAGON_CAPACITY.toLocaleString()} u
+        </text>
+        <text x={wagonX + wagonW / 2} y={wagonY + wagonH / 2 - 4} textAnchor="middle" fill="#fff" fontSize={13} fontWeight={700}>
+          {t(`fluidWagon.${FLUIDS[fluidIdx].id}`)}
         </text>
         {/* Wheels */}
         <circle cx={wagonX + 30} cy={wagonY + wagonH + 6} r={6} fill="#333" stroke="#555" strokeWidth={1.5} />
@@ -184,18 +200,10 @@ export default function FluidWagon() {
                 y2={wagonY}
                 stroke={active ? '#4caf50' : '#333'}
                 strokeWidth={active ? 2 : 1}
-                markerEnd={active ? 'url(#arrowGreen)' : undefined}
               />
             </g>
           )
         })}
-
-        {/* Arrow marker definition */}
-        <defs>
-          <marker id="arrowGreen" markerWidth={8} markerHeight={6} refX={8} refY={3} orient="auto">
-            <path d="M0,0 L8,3 L0,6 Z" fill="#4caf50" />
-          </marker>
-        </defs>
       </svg>
 
       {/* Comparison bar chart */}
@@ -264,11 +272,12 @@ export default function FluidWagon() {
             fontSize: 13,
             fontWeight: 700,
             fontFamily: 'monospace',
-            display: 'inline-block',
+            width: 'fit-content',
           }}
         >
           {wagonWins ? t('fluidWagon.wagonWins') : t('fluidWagon.pipeWins')}
         </div>
+        <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>{t('fluidWagon.note')}</p>
       </div>
 
       {/* Stats grid */}
@@ -280,7 +289,7 @@ export default function FluidWagon() {
           marginTop: 14,
         }}
       >
-        <Stat label={t('fluidWagon.fillTime')} value={`${fillTime.toFixed(2)}s`} />
+        <Stat label={t('fluidWagon.fillTime')} value={`${fillTime.toFixed(1)}s`} />
         <Stat label={t('fluidWagon.throughput')} value={`${throughputPerWagon.toLocaleString()} ${t('fluidWagon.unitsPerSec')}`} />
         <Stat label={t('fluidWagon.totalCapacity')} value={`${totalCapacity.toLocaleString()} u`} />
         <Stat

@@ -1,91 +1,29 @@
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { INSERTERS, itemsPerSecond } from '../../data/inserters'
 
-// Swing time for stack/bulk inserters: 26 ticks = 0.433s at 60 UPS
-const SWING_TICKS = 26
-const SWING_TIME_S = SWING_TICKS / 60
-
-// Swing times per inserter type (full cycle = pickup + swing + drop + swing)
-// For throughput we use items_per_swing / swing_time as a simplified model
-const INSERTER_SWING_TICKS: Record<string, number> = {
-  burner: 52,
-  basic: 26,
-  longHanded: 40,
-  fast: 17,
-  stack: 26,
-  bulk: 26,
-}
-
-// Stack inserter capacity by research level (Factorio 2.0)
-const STACK_CAPACITY = [1, 2, 3, 4, 5, 7, 10, 12]
-
-// Bulk inserter capacity by research level (Space Age)
-const BULK_CAPACITY = [1, 2, 3, 4, 5, 8, 12, 16]
-
-// Research costs per level
-const RESEARCH_COSTS: { level: number; packs: number; sciences: string }[] = [
-  { level: 0, packs: 0, sciences: '-' },
-  { level: 1, packs: 50, sciences: 'Red + Green' },
-  { level: 2, packs: 200, sciences: 'Red + Green + Black' },
-  { level: 3, packs: 300, sciences: 'Red + Green + Black + Blue' },
-  { level: 4, packs: 500, sciences: 'All' },
-  { level: 5, packs: 0, sciences: 'Space Age' },
-  { level: 6, packs: 0, sciences: 'Space Age' },
-  { level: 7, packs: 0, sciences: 'Space Age' },
+// Research cost per level. Source: wiki.factorio.com
+const RESEARCH: { packs: number; sciences: string[] }[] = [
+  { packs: 0, sciences: [] },
+  { packs: 200, sciences: ['red', 'green'] },
+  { packs: 250, sciences: ['red', 'green'] },
+  { packs: 250, sciences: ['red', 'green', 'blue'] },
+  { packs: 250, sciences: ['red', 'green', 'blue', 'purple'] },
+  { packs: 300, sciences: ['red', 'green', 'blue', 'purple'] },
+  { packs: 400, sciences: ['red', 'green', 'blue', 'purple'] },
+  { packs: 600, sciences: ['red', 'green', 'blue', 'purple', 'yellow'] },
 ]
 
-interface InserterRow {
-  id: string
-  color: string
-  stackSize: number
-  swingTicks: number
-  throughput: number
-}
-
-const COLORS: Record<string, string> = {
-  burner: '#8a6a3a',
-  basic: '#e0a020',
-  longHanded: '#e04040',
-  fast: '#4080e0',
-  stack: '#40e080',
-  bulk: '#9c27b0',
-}
-
-function buildRows(level: number): InserterRow[] {
-  const fixed = ['burner', 'basic', 'longHanded', 'fast']
-  const rows: InserterRow[] = fixed.map((id) => {
-    const swingTicks = INSERTER_SWING_TICKS[id]
-    const stackSize = 1
-    const throughput = (stackSize / swingTicks) * 60
-    return { id, color: COLORS[id], stackSize, swingTicks, throughput }
-  })
-
-  const stackSize = STACK_CAPACITY[level]
-  const stackSwing = INSERTER_SWING_TICKS.stack
-  rows.push({
-    id: 'stack',
-    color: COLORS.stack,
-    stackSize,
-    swingTicks: stackSwing,
-    throughput: (stackSize / stackSwing) * 60,
-  })
-
-  const bulkSize = BULK_CAPACITY[level]
-  const bulkSwing = INSERTER_SWING_TICKS.bulk
-  rows.push({
-    id: 'bulk',
-    color: COLORS.bulk,
-    stackSize: bulkSize,
-    swingTicks: bulkSwing,
-    throughput: (bulkSize / bulkSwing) * 60,
-  })
-
-  return rows
-}
+const buildRows = (level: number) => INSERTERS.map(ins => ({
+  id: ins.id,
+  color: ins.color,
+  stackSize: ins.capacity[level],
+  cycleTicks: ins.cycleTicks,
+  throughput: itemsPerSecond(ins, level),
+}))
 
 const CHART_W = 600
-const CHART_H = 180
-const BAR_PAD = 60
+const BAR_PAD = 80
 
 export default function InserterCapacity() {
   const { t } = useTranslation()
@@ -99,7 +37,7 @@ export default function InserterCapacity() {
     [rows]
   )
 
-  const cost = RESEARCH_COSTS[level]
+  const cost = RESEARCH[level]
 
   const barH = 18
   const barGap = 6
@@ -146,7 +84,7 @@ export default function InserterCapacity() {
             color: 'var(--text-muted)',
           }}
         >
-          {t('inserterCap.researchCost')}: {cost.packs > 0 ? `${cost.packs} x ${cost.sciences}` : cost.sciences}
+          {t('inserterCap.researchCost')}: {cost.packs} × {cost.sciences.map(c => t(`inserterCap.science.${c}`)).join(' + ')}
         </div>
       )}
 
@@ -186,8 +124,8 @@ export default function InserterCapacity() {
           </thead>
           <tbody>
             {rows.map((row) => {
-              const isVariable = row.id === 'stack' || row.id === 'bulk'
-              const isHighlight = isVariable && level > 0
+              // Highlight the inserters that this level improves
+              const isHighlight = !!prevRows && prevRows.some(p => p.id === row.id && p.stackSize < row.stackSize)
               return (
                 <tr
                   key={row.id}
@@ -230,7 +168,7 @@ export default function InserterCapacity() {
                     {row.throughput.toFixed(2)}
                   </td>
                   <td style={{ textAlign: 'right', padding: '8px 12px' }}>
-                    {row.swingTicks}
+                    {row.cycleTicks}
                   </td>
                 </tr>
               )
@@ -331,12 +269,12 @@ export default function InserterCapacity() {
         />
         <Stat
           label={`${t('inserterCap.stack')} ${t('inserterCap.stackSize')}`}
-          value={`${STACK_CAPACITY[level]}`}
+          value={`${rows.find(r => r.id === 'stack')!.stackSize}`}
           color="#40e080"
         />
         <Stat
           label={`${t('inserterCap.bulk')} ${t('inserterCap.stackSize')}`}
-          value={`${BULK_CAPACITY[level]}`}
+          value={`${rows.find(r => r.id === 'bulk')!.stackSize}`}
           color="#9c27b0"
         />
       </div>

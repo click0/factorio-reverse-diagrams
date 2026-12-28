@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 
@@ -131,12 +131,18 @@ export default function Sidebar({ onClose }: SidebarProps) {
     s.diagrams.some(d => d.id === activeWidgetId)
   )
 
-  // Initialize: open the section that contains the active widget, or first section
+  // Start with the section that contains the active widget open
   const [openSections, setOpenSections] = useState<Set<number>>(() => {
     const initial = new Set<number>()
     if (activeSectionIdx >= 0) initial.add(activeSectionIdx)
     return initial
   })
+
+  // Navigation from Home or prev/next must reveal the active widget too
+  useEffect(() => {
+    if (activeSectionIdx < 0) return
+    setOpenSections(prev => prev.has(activeSectionIdx) ? prev : new Set(prev).add(activeSectionIdx))
+  }, [activeSectionIdx])
 
   const toggleSection = (idx: number) => {
     setOpenSections(prev => {

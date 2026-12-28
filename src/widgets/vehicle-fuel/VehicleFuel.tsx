@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 interface FuelType {
@@ -6,7 +6,6 @@ interface FuelType {
   labelKey: string
   energy: number // MJ
   energyLabel: string
-  speedBonus: number
   accelBonus: number
   color: string
 }
@@ -14,32 +13,29 @@ interface FuelType {
 interface Vehicle {
   id: string
   labelKey: string
-  baseSpeed: number // km/h
+  /** Top speed in km/h for each entry of FUEL_TYPES (car and tank: on concrete) */
+  topSpeed: number[]
+  powerMW: number
   electric: boolean
 }
 
+// Factorio 2.0, normal quality. Source: wiki.factorio.com
+// The +5% / +15% top speed bonus of the fuels applies to trains only; car and tank
+// top speeds follow from the acceleration bonus, so they are listed as measured.
 const FUEL_TYPES: FuelType[] = [
-  { id: 'wood', labelKey: 'vehicleFuel.wood', energy: 2, energyLabel: '2 MJ', speedBonus: 0, accelBonus: 0, color: '#8d6e63' },
-  { id: 'coal', labelKey: 'vehicleFuel.coal', energy: 4, energyLabel: '4 MJ', speedBonus: 0, accelBonus: 0, color: '#424242' },
-  { id: 'solidFuel', labelKey: 'vehicleFuel.solidFuel', energy: 12, energyLabel: '12 MJ', speedBonus: 0.2, accelBonus: 0.2, color: '#78909c' },
-  { id: 'rocketFuel', labelKey: 'vehicleFuel.rocketFuel', energy: 100, energyLabel: '100 MJ', speedBonus: 0.8, accelBonus: 0.8, color: '#ef5350' },
-  { id: 'nuclearFuel', labelKey: 'vehicleFuel.nuclearFuel', energy: 1210, energyLabel: '1.21 GJ', speedBonus: 1.5, accelBonus: 1.5, color: '#66bb6a' },
+  { id: 'wood', labelKey: 'vehicleFuel.wood', energy: 2, energyLabel: '2 MJ', accelBonus: 0, color: '#8d6e63' },
+  { id: 'coal', labelKey: 'vehicleFuel.coal', energy: 4, energyLabel: '4 MJ', accelBonus: 0, color: '#9e9e9e' },
+  { id: 'solidFuel', labelKey: 'vehicleFuel.solidFuel', energy: 12, energyLabel: '12 MJ', accelBonus: 0.2, color: '#78909c' },
+  { id: 'rocketFuel', labelKey: 'vehicleFuel.rocketFuel', energy: 100, energyLabel: '100 MJ', accelBonus: 0.8, color: '#ef5350' },
+  { id: 'nuclearFuel', labelKey: 'vehicleFuel.nuclearFuel', energy: 1210, energyLabel: '1.21 GJ', accelBonus: 1.5, color: '#66bb6a' },
 ]
 
 const VEHICLES: Vehicle[] = [
-  { id: 'car', labelKey: 'vehicleFuel.car', baseSpeed: 123, electric: false },
-  { id: 'tank', labelKey: 'vehicleFuel.tank', baseSpeed: 57, electric: false },
-  { id: 'locomotive', labelKey: 'vehicleFuel.locomotive', baseSpeed: 259, electric: false },
-  { id: 'spidertron', labelKey: 'vehicleFuel.spidertron', baseSpeed: 54, electric: true },
+  { id: 'car', labelKey: 'vehicleFuel.car', topSpeed: [131.6, 131.6, 144.1, 176.5, 208.1], powerMW: 0.15, electric: false },
+  { id: 'tank', labelKey: 'vehicleFuel.tank', topSpeed: [55, 55, 60.3, 73.8, 87], powerMW: 0.6, electric: false },
+  { id: 'locomotive', labelKey: 'vehicleFuel.locomotive', topSpeed: [259.2, 259.2, 272.2, 298.1, 298.1], powerMW: 0.6, electric: false },
+  { id: 'spidertron', labelKey: 'vehicleFuel.spidertron', topSpeed: [46, 46, 46, 46, 46], powerMW: 0, electric: true },
 ]
-
-// Base consumption rates in MJ/s (approximate)
-const BASE_CONSUMPTION: Record<string, number> = {
-  car: 0.6,
-  tank: 0.8,
-  locomotive: 1.2,
-  spidertron: 0,
-}
 
 function formatTime(seconds: number): string {
   if (seconds === Infinity || isNaN(seconds)) return '—'
@@ -54,6 +50,8 @@ function formatTime(seconds: number): string {
   return `${hrs}h ${mins}m`
 }
 
+const formatRate = (v: number) => (v >= 0.1 ? v.toFixed(2) : v.toPrecision(2))
+
 export default function VehicleFuel() {
   const { t } = useTranslation()
   const [vehicleIdx, setVehicleIdx] = useState(0)
@@ -62,28 +60,17 @@ export default function VehicleFuel() {
   const vehicle = VEHICLES[vehicleIdx]
   const fuel = FUEL_TYPES[fuelIdx]
 
-  const results = useMemo(() => {
-    const isElectric = vehicle.electric
-    const speedBonus = isElectric ? 0 : fuel.speedBonus
-    const accelBonus = isElectric ? 0 : fuel.accelBonus
-    const effectiveSpeed = vehicle.baseSpeed * (1 + speedBonus)
-    const consumption = BASE_CONSUMPTION[vehicle.id] || 0
-    const runtime = consumption > 0 ? fuel.energy / consumption : Infinity
+  const isElectric = vehicle.electric
+  const baseSpeed = vehicle.topSpeed[0]
+  const speedBonusOf = (i: number) => vehicle.topSpeed[i] / baseSpeed - 1
+  const fuelPerMin = (f: FuelType) => (60 * vehicle.powerMW) / f.energy
+  const maxEffectiveSpeed = Math.max(...vehicle.topSpeed)
 
-    return { speedBonus, accelBonus, effectiveSpeed, consumption, runtime, isElectric }
-  }, [vehicle, fuel])
-
-  // Compute max speed across all fuels for bar chart scaling
-  const maxEffectiveSpeed = useMemo(() => {
-    if (vehicle.electric) return vehicle.baseSpeed
-    return Math.max(...FUEL_TYPES.map(f => vehicle.baseSpeed * (1 + f.speedBonus)))
-  }, [vehicle])
-
-  const SVG_WIDTH = 360
+  const SVG_WIDTH = 520
   const SVG_HEIGHT = FUEL_TYPES.length * 36 + 10
   const BAR_HEIGHT = 24
-  const LABEL_WIDTH = 90
-  const BAR_MAX_WIDTH = SVG_WIDTH - LABEL_WIDTH - 60
+  const LABEL_WIDTH = 110
+  const BAR_MAX_WIDTH = SVG_WIDTH - LABEL_WIDTH - 90
 
   return (
     <div>
@@ -95,7 +82,6 @@ export default function VehicleFuel() {
             <button
               key={v.id}
               className={`btn ${i === vehicleIdx ? 'active' : ''}`}
-              style={i === vehicleIdx ? { borderColor: 'var(--accent)', color: 'var(--accent)' } : {}}
               onClick={() => setVehicleIdx(i)}
             >
               {t(v.labelKey)}
@@ -112,7 +98,6 @@ export default function VehicleFuel() {
             <button
               key={f.id}
               className={`btn ${i === fuelIdx ? 'active' : ''}`}
-              style={i === fuelIdx ? { borderColor: f.color, color: f.color } : {}}
               onClick={() => setFuelIdx(i)}
             >
               {t(f.labelKey)}
@@ -126,18 +111,28 @@ export default function VehicleFuel() {
         <Stat label={t('vehicleFuel.vehicle')} value={t(vehicle.labelKey)} color="var(--accent)" />
         <Stat
           label={t('vehicleFuel.fuel')}
-          value={results.isElectric ? t('vehicleFuel.electric') : t(fuel.labelKey)}
-          color={results.isElectric ? 'var(--text-muted)' : fuel.color}
+          value={isElectric ? t('vehicleFuel.electric') : t(fuel.labelKey)}
+          color={isElectric ? 'var(--text-muted)' : fuel.color}
         />
         <Stat
           label={t('vehicleFuel.effectiveSpeed')}
-          value={results.isElectric ? `${vehicle.baseSpeed} ${t('vehicleFuel.kmh')}` : `${results.effectiveSpeed.toFixed(1)} ${t('vehicleFuel.kmh')}`}
+          value={`${vehicle.topSpeed[fuelIdx].toFixed(1)} ${t('vehicleFuel.kmh')}`}
           color="#4caf50"
         />
         <Stat
           label={t('vehicleFuel.speedBonus')}
-          value={results.isElectric ? t('vehicleFuel.noBonus') : `+${(results.speedBonus * 100).toFixed(0)}%`}
-          color={results.speedBonus > 0 ? '#ff9800' : 'var(--text-muted)'}
+          value={isElectric ? t('vehicleFuel.noBonus') : `+${(speedBonusOf(fuelIdx) * 100).toFixed(0)}%`}
+          color={speedBonusOf(fuelIdx) > 0 ? '#ff9800' : 'var(--text-muted)'}
+        />
+        <Stat
+          label={t('vehicleFuel.accelBonus')}
+          value={isElectric ? t('vehicleFuel.noBonus') : `+${(fuel.accelBonus * 100).toFixed(0)}%`}
+          color={!isElectric && fuel.accelBonus > 0 ? '#ff9800' : 'var(--text-muted)'}
+        />
+        <Stat
+          label={t('vehicleFuel.fuelPerMin')}
+          value={isElectric ? '—' : formatRate(fuelPerMin(fuel))}
+          color={isElectric ? 'var(--text-muted)' : fuel.color}
         />
       </div>
 
@@ -151,17 +146,15 @@ export default function VehicleFuel() {
               <th style={thStyle}>{t('vehicleFuel.speedBonus')}</th>
               <th style={thStyle}>{t('vehicleFuel.accelBonus')}</th>
               <th style={thStyle}>{t('vehicleFuel.effectiveSpeed')}</th>
-              <th style={thStyle}>{t('vehicleFuel.consumption')}</th>
+              <th style={thStyle}>{t('vehicleFuel.burnTime')}</th>
+              <th style={thStyle}>{t('vehicleFuel.fuelPerMin')}</th>
             </tr>
           </thead>
           <tbody>
             {FUEL_TYPES.map((f, i) => {
-              const isElectric = vehicle.electric
-              const bonus = isElectric ? 0 : f.speedBonus
-              const accel = isElectric ? 0 : f.accelBonus
-              const effSpeed = vehicle.baseSpeed * (1 + bonus)
-              const consumption = BASE_CONSUMPTION[vehicle.id] || 0
-              const runtime = consumption > 0 ? f.energy / consumption : Infinity
+              const bonus = speedBonusOf(i)
+              const accel = f.accelBonus
+              const burnTime = isElectric ? Infinity : f.energy / vehicle.powerMW
               const isActive = i === fuelIdx
 
               return (
@@ -193,17 +186,18 @@ export default function VehicleFuel() {
                         : '0%'}
                   </td>
                   <td style={{ ...tdStyle, color: 'var(--accent)', fontWeight: 700 }}>
-                    {isElectric
-                      ? `${vehicle.baseSpeed} ${t('vehicleFuel.kmh')}`
-                      : `${effSpeed.toFixed(1)} ${t('vehicleFuel.kmh')}`}
+                    {`${vehicle.topSpeed[i].toFixed(1)} ${t('vehicleFuel.kmh')}`}
                   </td>
-                  <td style={tdStyle}>{isElectric ? t('vehicleFuel.electric') : formatTime(runtime)}</td>
+                  <td style={tdStyle}>{isElectric ? t('vehicleFuel.electric') : formatTime(burnTime)}</td>
+                  <td style={tdStyle}>{isElectric ? '—' : formatRate(fuelPerMin(f))}</td>
                 </tr>
               )
             })}
           </tbody>
         </table>
       </div>
+
+      <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>{t('vehicleFuel.note')}</p>
 
       {/* SVG bar chart */}
       <div style={{ marginTop: 16, background: '#0d1117', borderRadius: 4, padding: 12 }}>
@@ -212,9 +206,8 @@ export default function VehicleFuel() {
         </div>
         <svg width="100%" viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`} style={{ display: 'block' }}>
           {FUEL_TYPES.map((f, i) => {
-            const bonus = vehicle.electric ? 0 : f.speedBonus
-            const effSpeed = vehicle.baseSpeed * (1 + bonus)
-            const barWidth = maxEffectiveSpeed > 0 ? (effSpeed / maxEffectiveSpeed) * BAR_MAX_WIDTH : 0
+            const effSpeed = vehicle.topSpeed[i]
+            const barWidth = (effSpeed / maxEffectiveSpeed) * BAR_MAX_WIDTH
             const y = i * 36 + 5
             const isActive = i === fuelIdx
 

@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Common Ratios widget** — interactive production ratio calculator: green/red/blue circuit, steel, rocket fuel, science pack ratios; assembler tier selector (1/2/3/EM Plant); productivity module toggle with automatic recalculation
 - **Oil Refining widget** — SVG oil processing flow diagram: Basic/Advanced/Coal Liquefaction modes; target petroleum slider; calculates refineries, heavy/light cracking plants, water consumption; flow arrows scaled by throughput
-- **Power Steam widget** — steam power ratio calculator: target MW slider (1-360); auto-calculates offshore pumps, boilers, steam engines; fuel type selector (wood/coal/solid/rocket/nuclear); SVG chain diagram
+- **Power Steam widget** — steam power ratio calculator: target MW slider (1-1080); auto-calculates offshore pumps, boilers, steam engines; fuel type selector (wood/coal/solid/rocket/nuclear); SVG chain diagram
 - **Cargo Wagon Transfer widget** — wagon loading throughput calculator: 6 inserter types, stack bonus research (0-7), item stack size; calculates items/sec and fill time; comparison table
 - **Fluid Wagon Transfer widget** — fluid wagon throughput calculator: pump count (1-3), wagon count, pipe distance comparison; SVG wagon diagram; wagon vs pipe throughput bar chart
 - **Material Processing widget** — smelting time calculator: 4 furnace types (stone/steel/electric/foundry), furnace count slider; table with all smelting recipes, effective time, items/min
@@ -19,8 +19,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Inserter Capacity Bonus widget** — inserter stack size by research level: slider 0-7; table with all inserter types, stack size, throughput; SVG throughput bar chart
 - **Vehicle Fuel Bonus widget** — fuel speed/acceleration bonus table: 4 vehicles, 5 fuel types; effective speed calculation; SVG horizontal bar chart comparison
 - **Train Colors widget** — train color palette: 14 preset cargo colors with locomotive SVG preview; custom RGB sliders; Factorio float-format color code with copy button
+- **Balancers** — lane balancer with adjustable lane inputs, splitter input/output priority simulator, optional item flow animation
+- **Power Steam** — steam vs solar comparison: buildings, area, fuel, pollution
+- **Common Ratios** — production and utility science; machine counts for a target number of packs per minute
+- **Material Processing** — comparison table of all furnaces with energy per plate
+- **Fluid Wagon** — fluid type selector; **Vehicle Fuel** — fuel consumption per minute and acceleration in the results
 - Full Ukrainian translations for all 11 new widgets
 - 44 total diagrams
+
+### Fixed
+- **Oil Refining** — arrowheads no longer grow into giant wedges; outputs follow the in-game order (heavy, light, petroleum) so no flows cross; coal is shown as an item input and recycled heavy oil as a loop; crackers now process only the fluid they receive (previously rounding up plants produced false deficits and overstated petroleum); coal label corrected
+- **Balancers** — schematics rebuilt so every belt is connected; 4→4 with 4 splitters is no longer marked throughput unlimited; the unbalanced 3-splitter "4→4 compact" is replaced by a 6-splitter throughput-unlimited 4→4; 6→6 uses loopback belts
+- **Biter AI** — A* now returns the real path around water; pollution reaches nests faster, so the first wave spawns within about 30 ticks at default settings
+- **Entity Lifecycle** — the zoomed diagram can be dragged
+- **Cheat sheet data updated to Factorio 2.0** (source: wiki.factorio.com):
+  - Steam: 1 pump : 200 boilers : 400 engines; capacity used replaces the misleading efficiency figure
+  - Fluid wagon: 50,000 units, pumps 1,200/s; pipelines modelled with the 2.0 rules (no loss up to 320 tiles)
+  - Common ratios: counts are computed from recipes and depend on machine type and productivity; added a final-product machine count
+  - Inserters: bulk (up to 12) and stack (up to 16) capacities were swapped; measured cycle times and real research costs; Cargo Wagon shares the same data
+  - Material processing: foundry casts from molten metal, uses 2.5 MW and counts its +50% productivity
+  - Module payoffs: module and product costs are built up from recipes; Rocket Control Unit (removed in 2.0) replaced by Rocket Part
+  - Vehicle fuel: real top speeds per vehicle and fuel, burn time from actual engine power
+  - Inserter Cycle, New Machines and Power Calculator corrected to match
+  - Solar Curve and Power Calculator use the real day length (25,200 ticks, 42 kW average per panel)
+- **Mobile** — control buttons wrap instead of being cut off at the screen edge (15 widgets)
+- **Solar Curve** — no broken chart with zero accumulators
+- **Train Colors** — crude oil is dark blue, distinct from coal
+- **Sidebar** — the section of the open diagram expands when navigating from Home or with prev/next
 
 ## [0.44.0] - 2026-04-13
 

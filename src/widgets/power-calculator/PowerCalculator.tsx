@@ -1,25 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-
-interface PowerSource {
-  id: string
-  perUnit: number // kW per unit
-  pollution: number // per minute
-}
-
-const SOLAR_OUTPUT = 60 // kW peak
-const ACCUMULATOR_CAPACITY = 5000 // kJ
-const DAY_TICKS = 25000
-const DUSK_TICKS = 5000
-const NIGHT_TICKS = 12500
-const DAWN_TICKS = 2500
-const TOTAL_CYCLE = DAY_TICKS + DUSK_TICKS + NIGHT_TICKS + DAWN_TICKS // 45000
-
-// Solar average: ~42kW accounting for day/night cycle
-const SOLAR_AVERAGE = SOLAR_OUTPUT * (DAY_TICKS + DUSK_TICKS * 0.5 + DAWN_TICKS * 0.5) / TOTAL_CYCLE
-
-// Accumulators needed per solar panel to cover night
-const ACC_PER_SOLAR = 0.84
+import { ACC_PER_PANEL, CYCLE_TICKS, PANEL_AVG_KW, daylight, solarSetup } from '../../data/solar'
 
 const NUCLEAR_REACTOR_OUTPUT = 40000 // kW (40MW)
 const NEIGHBOR_BONUS = 1.0 // +100% per adjacent reactor
@@ -50,26 +31,20 @@ export default function PowerCalculator() {
   const [nuclearLayout, setNuclearLayout] = useState<'line' | '2x2' | '2xN'>('2xN')
 
   // Solar calculations
-  const solarPanels = Math.ceil((targetMW * 1000) / SOLAR_AVERAGE)
-  const accumulators = Math.ceil(solarPanels * ACC_PER_SOLAR)
+  const { panels: solarPanels, accumulators } = solarSetup(targetMW * 1000)
 
   // Nuclear calculations
   const nuclearOutput = calcNuclearOutput(nuclearReactors, nuclearLayout)
   const heatExchangers = Math.ceil(nuclearOutput / 10000) // 10MW per heat exchanger
   const steamTurbines = Math.ceil(nuclearOutput / 5820) // 5.82MW per turbine
-  const offshorePumps = Math.ceil(steamTurbines / 20) // ~20 turbines per pump
+  const offshorePumps = Math.ceil(steamTurbines / 200) // 200 turbines per pump (6 water/s each)
 
   // Day/night cycle data for chart
   const cycleData = []
   const steps = 90
   for (let i = 0; i <= steps; i++) {
-    const tick = (i / steps) * TOTAL_CYCLE
-    let solarFactor = 0
-    if (tick < DAY_TICKS) solarFactor = 1
-    else if (tick < DAY_TICKS + DUSK_TICKS) solarFactor = 1 - (tick - DAY_TICKS) / DUSK_TICKS
-    else if (tick < DAY_TICKS + DUSK_TICKS + NIGHT_TICKS) solarFactor = 0
-    else solarFactor = (tick - DAY_TICKS - DUSK_TICKS - NIGHT_TICKS) / DAWN_TICKS
-    cycleData.push({ tick: Math.round(tick), solar: solarFactor * 100 })
+    const tick = (i / steps) * CYCLE_TICKS
+    cycleData.push({ tick: Math.round(tick), solar: daylight(tick) * 100 })
   }
 
   return (
@@ -88,8 +63,8 @@ export default function PowerCalculator() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginTop: 8 }}>
         <Card label={t('power.solarPanels')} value={solarPanels.toLocaleString()} />
         <Card label={t('power.accumulators')} value={accumulators.toLocaleString()} />
-        <Card label={t('power.ratio')} value={`1 : ${ACC_PER_SOLAR}`} sub={t('power.solarToAcc')} />
-        <Card label={t('power.avgOutput')} value={`${(SOLAR_AVERAGE / 1000).toFixed(2)} kW`} sub={t('power.perPanel')} />
+        <Card label={t('power.ratio')} value={`1 : ${ACC_PER_PANEL.toFixed(2)}`} sub={t('power.solarToAcc')} />
+        <Card label={t('power.avgOutput')} value={`${PANEL_AVG_KW.toFixed(0)} kW`} sub={t('power.perPanel')} />
       </div>
 
       {/* Day/Night cycle visualization */}
