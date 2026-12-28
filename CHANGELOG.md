@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Inserter Capacity Bonus widget** — inserter stack size by research level: slider 0-7; table with all inserter types, stack size, throughput; SVG throughput bar chart
 - **Vehicle Fuel Bonus widget** — fuel speed/acceleration bonus table: 4 vehicles, 5 fuel types; effective speed calculation; SVG horizontal bar chart comparison
 - **Train Colors widget** — train color palette: 14 preset cargo colors with locomotive SVG preview; custom RGB sliders; Factorio float-format color code with copy button
+- **Balancers** — lane balancer with adjustable lane inputs, splitter input/output priority simulator, optional item flow animation
+- **Power Steam** — steam vs solar comparison: buildings, area, fuel, pollution
+- **Common Ratios** — production and utility science; machine counts for a target number of packs per minute
+- **Material Processing** — comparison table of all furnaces with energy per plate
+- **Fluid Wagon** — fluid type selector; **Vehicle Fuel** — fuel consumption per minute and acceleration in the results
 - Full Ukrainian translations for all 11 new widgets
 - 44 total diagrams
 
@@ -36,6 +41,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Module payoffs: module and product costs are built up from recipes; Rocket Control Unit (removed in 2.0) replaced by Rocket Part
   - Vehicle fuel: real top speeds per vehicle and fuel, burn time from actual engine power
   - Inserter Cycle, New Machines and Power Calculator corrected to match
+  - Solar Curve and Power Calculator use the real day length (25,200 ticks, 42 kW average per panel)
+- **Mobile** — control buttons wrap instead of being cut off at the screen edge (15 widgets)
+- **Solar Curve** — no broken chart with zero accumulators
+- **Train Colors** — crude oil is dark blue, distinct from coal
 - **Sidebar** — the section of the open diagram expands when navigating from Home or with prev/next
 
 ## [0.44.0] - 2026-04-13

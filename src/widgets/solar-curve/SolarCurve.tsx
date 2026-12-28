@@ -1,34 +1,19 @@
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-
-// Precise Factorio day/night timing (in ticks, 60 ticks = 1 second)
-const TICKS_PER_DAY = 12500 // full daylight
-const TICKS_DUSK = 2500 // dimming
-const TICKS_NIGHT = 5000 // full darkness
-const TICKS_DAWN = 2500 // brightening
-const TOTAL_CYCLE = TICKS_PER_DAY + TICKS_DUSK + TICKS_NIGHT + TICKS_DAWN // 22500
-
-const SOLAR_PEAK = 60 // kW
-const ACCUMULATOR_CAP = 5000 // kJ
-
-function getSolarOutput(tick: number): number {
-  const t = tick % TOTAL_CYCLE
-  if (t < TICKS_PER_DAY) return SOLAR_PEAK
-  if (t < TICKS_PER_DAY + TICKS_DUSK) return SOLAR_PEAK * (1 - (t - TICKS_PER_DAY) / TICKS_DUSK)
-  if (t < TICKS_PER_DAY + TICKS_DUSK + TICKS_NIGHT) return 0
-  return SOLAR_PEAK * ((t - TICKS_PER_DAY - TICKS_DUSK - TICKS_NIGHT) / TICKS_DAWN)
-}
+import {
+  ACCUMULATOR_KJ, CYCLE_TICKS, DAY_TICKS, DUSK_TICKS, NIGHT_TICKS, PANEL_AVG_KW, PANEL_PEAK_KW, daylight, solarSetup,
+} from '../../data/solar'
 
 function simulateCycle(panels: number, accumulators: number, loadKW: number) {
   const data: { tick: number; solar: number; load: number; accCharge: number; satisfied: boolean }[] = []
-  let accEnergy = accumulators * ACCUMULATOR_CAP // start fully charged (kJ)
-  const maxAccEnergy = accumulators * ACCUMULATOR_CAP
-  const step = Math.max(1, Math.floor(TOTAL_CYCLE / 300))
+  let accEnergy = accumulators * ACCUMULATOR_KJ // start fully charged (kJ)
+  const maxAccEnergy = accumulators * ACCUMULATOR_KJ
+  const step = Math.max(1, Math.floor(CYCLE_TICKS / 300))
 
   let unsatisfiedTicks = 0
 
-  for (let tick = 0; tick <= TOTAL_CYCLE; tick += step) {
-    const solarKW = getSolarOutput(tick) * panels / 1000 // MW
+  for (let tick = 0; tick <= CYCLE_TICKS; tick += step) {
+    const solarKW = PANEL_PEAK_KW * daylight(tick) * panels / 1000 // MW
     const loadMW = loadKW / 1000
     const surplus = solarKW - loadMW
 
@@ -48,14 +33,14 @@ function simulateCycle(panels: number, accumulators: number, loadKW: number) {
       tick,
       solar: solarKW * 1000, // back to kW for display
       load: loadKW,
-      accCharge: Math.max(0, accEnergy / maxAccEnergy) * 100,
+      accCharge: maxAccEnergy > 0 ? Math.max(0, accEnergy / maxAccEnergy) * 100 : 0,
       satisfied,
     })
 
     accEnergy = Math.max(0, accEnergy)
   }
 
-  return { data, unsatisfiedTicks, blackoutPercent: (unsatisfiedTicks / TOTAL_CYCLE) * 100 }
+  return { data, unsatisfiedTicks, blackoutPercent: (unsatisfiedTicks / CYCLE_TICKS) * 100 }
 }
 
 const CHART_W = 700
@@ -71,13 +56,12 @@ export default function SolarCurve() {
   const loadKW = loadMW * 1000
   const { data, blackoutPercent } = useMemo(() => simulateCycle(panels, accumulators, loadKW), [panels, accumulators, loadKW])
 
-  const xScale = (tick: number) => CHART_PAD + (tick / TOTAL_CYCLE) * (CHART_W - CHART_PAD * 2)
+  const xScale = (tick: number) => CHART_PAD + (tick / CYCLE_TICKS) * (CHART_W - CHART_PAD * 2)
   const yScaleKW = (kw: number) => CHART_H - CHART_PAD - (kw / (loadKW * 1.5)) * (CHART_H - CHART_PAD * 2)
   const yScaleAcc = (pct: number) => CHART_H - CHART_PAD - (pct / 100) * (CHART_H - CHART_PAD * 2)
 
-  const solarAvg = panels * SOLAR_PEAK * (TICKS_PER_DAY + TICKS_DUSK * 0.5 + TICKS_DAWN * 0.5) / TOTAL_CYCLE / 1000
-  const optimalPanels = Math.ceil(loadKW / (SOLAR_PEAK * (TICKS_PER_DAY + TICKS_DUSK * 0.5 + TICKS_DAWN * 0.5) / TOTAL_CYCLE))
-  const optimalAcc = Math.ceil(optimalPanels * 0.84)
+  const solarAvg = (panels * PANEL_AVG_KW) / 1000
+  const { panels: optimalPanels, accumulators: optimalAcc } = solarSetup(loadKW)
 
   return (
     <div>
@@ -107,10 +91,10 @@ export default function SolarCurve() {
       {/* Chart */}
       <svg viewBox={`0 0 ${CHART_W} ${CHART_H}`} style={{ width: '100%', maxWidth: CHART_W, background: '#0d1117', borderRadius: 4, marginTop: 8 }}>
         {/* Night zone */}
-        <rect x={xScale(TICKS_PER_DAY + TICKS_DUSK)} y={CHART_PAD / 2}
-          width={xScale(TICKS_NIGHT) - CHART_PAD} height={CHART_H - CHART_PAD * 1.5}
+        <rect x={xScale(DAY_TICKS + DUSK_TICKS)} y={CHART_PAD / 2}
+          width={xScale(NIGHT_TICKS) - CHART_PAD} height={CHART_H - CHART_PAD * 1.5}
           fill="#00000040" />
-        <text x={xScale(TICKS_PER_DAY + TICKS_DUSK + TICKS_NIGHT / 2)} y={CHART_PAD - 4}
+        <text x={xScale(DAY_TICKS + DUSK_TICKS + NIGHT_TICKS / 2)} y={CHART_PAD - 4}
           textAnchor="middle" fill="#ffffff30" fontSize={9}>{t('solar.night')}</text>
 
         {/* Load line */}

@@ -66,7 +66,7 @@ https://click0.github.io/factorio-reverse-diagrams/#/embed/{widget-id}
 | `belt-simulator` | Belt slot animation with side-loading, splitter |
 | `inserter-cycle` | Inserter swing arc with tick timing |
 | `inserter-capacity` | Inserter stack size by research level |
-| `balancers` | Belt balancer visual diagrams |
+| `balancers` | Belt balancer diagrams, lane balancer and splitter priorities |
 | `train-pathfinding` | Rail block and signal visualization |
 | `train-interrupts` | Train 2.0 interrupt simulator |
 | `cargo-wagon` | Cargo wagon loading throughput calculator |
@@ -79,15 +79,15 @@ https://click0.github.io/factorio-reverse-diagrams/#/embed/{widget-id}
 | `recipe-dag` | Full recipe dependency graph |
 | `beacon-layout` | Beacon/module placement calculator |
 | `new-machines` | Machine comparison (incl. Space Age) |
-| `common-ratios` | Common production ratio calculator |
-| `material-processing` | Smelting time and throughput calculator |
+| `common-ratios` | Common production ratio and science pack calculator |
+| `material-processing` | Smelting time and throughput calculator, furnace comparison |
 | `prod-module-payoff` | Productivity module ROI calculator |
 
 #### Energy
 | Widget ID | Description |
 |-----------|-------------|
 | `power-calculator` | Solar/nuclear ratio calculator |
-| `power-steam` | Steam power boiler/engine ratio calculator |
+| `power-steam` | Steam power boiler/engine ratio calculator, steam vs solar |
 | `solar-curve` | Day/night solar output simulation |
 | `electric-network` | Power pole topology |
 | `power-failure` | Brownout cascade simulator |

@@ -15,7 +15,7 @@ const CARGO_COLORS: CargoColor[] = [
   { id: 'copper', nameKey: 'trainColor.copper', r: 0.85, g: 0.55, b: 0.25, hex: '#D98C40' },
   { id: 'coal', nameKey: 'trainColor.coal', r: 0.2, g: 0.2, b: 0.2, hex: '#333333' },
   { id: 'stone', nameKey: 'trainColor.stone', r: 0.75, g: 0.7, b: 0.55, hex: '#BFB38C' },
-  { id: 'oil', nameKey: 'trainColor.oil', r: 0.1, g: 0.1, b: 0.1, hex: '#1A1A1A' },
+  { id: 'oil', nameKey: 'trainColor.oil', r: 0.1, g: 0.2, b: 0.5, hex: '#1A3380' },
   { id: 'petroleum', nameKey: 'trainColor.petroleum', r: 0.3, g: 0.7, b: 0.3, hex: '#4DB34D' },
   { id: 'greenCircuit', nameKey: 'trainColor.greenCircuit', r: 0.2, g: 0.7, b: 0.3, hex: '#33B34D' },
   { id: 'redCircuit', nameKey: 'trainColor.redCircuit', r: 0.8, g: 0.2, b: 0.2, hex: '#CC3333' },

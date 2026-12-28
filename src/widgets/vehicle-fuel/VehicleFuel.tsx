@@ -50,6 +50,8 @@ function formatTime(seconds: number): string {
   return `${hrs}h ${mins}m`
 }
 
+const formatRate = (v: number) => (v >= 0.1 ? v.toFixed(2) : v.toPrecision(2))
+
 export default function VehicleFuel() {
   const { t } = useTranslation()
   const [vehicleIdx, setVehicleIdx] = useState(0)
@@ -61,6 +63,7 @@ export default function VehicleFuel() {
   const isElectric = vehicle.electric
   const baseSpeed = vehicle.topSpeed[0]
   const speedBonusOf = (i: number) => vehicle.topSpeed[i] / baseSpeed - 1
+  const fuelPerMin = (f: FuelType) => (60 * vehicle.powerMW) / f.energy
   const maxEffectiveSpeed = Math.max(...vehicle.topSpeed)
 
   const SVG_WIDTH = 520
@@ -121,6 +124,16 @@ export default function VehicleFuel() {
           value={isElectric ? t('vehicleFuel.noBonus') : `+${(speedBonusOf(fuelIdx) * 100).toFixed(0)}%`}
           color={speedBonusOf(fuelIdx) > 0 ? '#ff9800' : 'var(--text-muted)'}
         />
+        <Stat
+          label={t('vehicleFuel.accelBonus')}
+          value={isElectric ? t('vehicleFuel.noBonus') : `+${(fuel.accelBonus * 100).toFixed(0)}%`}
+          color={!isElectric && fuel.accelBonus > 0 ? '#ff9800' : 'var(--text-muted)'}
+        />
+        <Stat
+          label={t('vehicleFuel.fuelPerMin')}
+          value={isElectric ? '—' : formatRate(fuelPerMin(fuel))}
+          color={isElectric ? 'var(--text-muted)' : fuel.color}
+        />
       </div>
 
       {/* Fuel comparison table */}
@@ -134,6 +147,7 @@ export default function VehicleFuel() {
               <th style={thStyle}>{t('vehicleFuel.accelBonus')}</th>
               <th style={thStyle}>{t('vehicleFuel.effectiveSpeed')}</th>
               <th style={thStyle}>{t('vehicleFuel.burnTime')}</th>
+              <th style={thStyle}>{t('vehicleFuel.fuelPerMin')}</th>
             </tr>
           </thead>
           <tbody>
@@ -175,6 +189,7 @@ export default function VehicleFuel() {
                     {`${vehicle.topSpeed[i].toFixed(1)} ${t('vehicleFuel.kmh')}`}
                   </td>
                   <td style={tdStyle}>{isElectric ? t('vehicleFuel.electric') : formatTime(burnTime)}</td>
+                  <td style={tdStyle}>{isElectric ? '—' : formatRate(fuelPerMin(f))}</td>
                 </tr>
               )
             })}

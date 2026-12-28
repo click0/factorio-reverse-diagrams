@@ -1,11 +1,18 @@
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { solarSetup } from '../../data/solar'
 
 // Factorio 2.0 steam power constants
 const BOILER_WATER_RATE = 6 // water/s consumed per boiler; 1 water expands to 10 steam
 const BOILER_STEAM_RATE = 60 // steam/s produced per boiler
 const STEAM_ENGINE_OUTPUT_KW = 900 // kW per steam engine, using 30 steam/s
 const OFFSHORE_PUMP_RATE = 1200 // water/s per offshore pump
+
+const BOILER_MW = 1.8
+const BOILER_POLLUTION = 30 // per minute at full load
+
+// Building footprint in tiles
+const AREA = { pump: 2, boiler: 6, engine: 15, panel: 9, accumulator: 4 }
 
 // Perfect ratio: 1 pump : 200 boilers : 400 engines = 360 MW
 
@@ -56,6 +63,23 @@ export default function PowerSteam() {
 
   // Boilers burn only what the steam demand requires: 1 MW = 1 MJ/s of fuel at 100% efficiency
   const totalFuelPerSec = targetMW / fuel.mj
+
+  const solar = solarSetup(targetMW * 1000)
+  const comparison = [
+    {
+      key: 'buildings',
+      steam: [[pumps, 'steam.pumps'], [boilers, 'steam.boilers'], [engines, 'steam.engines']],
+      solar: [[solar.panels, 'steam.panels'], [solar.accumulators, 'steam.accumulators']],
+    },
+    {
+      key: 'area',
+      steam: [[pumps * AREA.pump + boilers * AREA.boiler + engines * AREA.engine, 'steam.tiles']],
+      solar: [[solar.panels * AREA.panel + solar.accumulators * AREA.accumulator, 'steam.tiles']],
+    },
+    { key: 'fuelPerMin', steam: [[+(totalFuelPerSec * 60).toFixed(1), fuel.key]], solar: [[0, '']] },
+    // Burner pollution follows the energy actually used
+    { key: 'pollution', steam: [[Math.round((targetMW / BOILER_MW) * BOILER_POLLUTION), 'steam.perMin']], solar: [[0, '']] },
+  ] as { key: string; steam: [number, string][]; solar: [number, string][] }[]
 
   // Ratios for display
   const ratioStr = `${pumps} : ${boilers} : ${engines}`
@@ -172,8 +196,47 @@ export default function PowerSteam() {
         />
         <Stat label={t('steam.waterPerSec')} value={`${waterPerSec}/s`} />
       </div>
+
+      {/* Steam vs solar for the same load */}
+      <h4 style={{ marginTop: 20, fontSize: 14 }}>{t('steam.vsSolar')}: {targetMW} MW</h4>
+      <div style={{ overflowX: 'auto', marginTop: 8 }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <thead>
+            <tr>
+              <th style={cellStyle} />
+              <th style={{ ...cellStyle, color: '#ff8f00' }}>{t('steam.steam')}</th>
+              <th style={{ ...cellStyle, color: '#ffc107' }}>{t('steam.solar')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {comparison.map(row => (
+              <tr key={row.key}>
+                <td style={{ ...cellStyle, color: 'var(--text-muted)' }}>{t(`steam.compare.${row.key}`)}</td>
+                {[row.steam, row.solar].map((cells, i) => (
+                  <td key={i} style={cellStyle}>
+                    {cells.map(([value, unit]) => (
+                      <div key={unit}>
+                        <span style={{ fontFamily: 'monospace', fontWeight: 700 }}>{value.toLocaleString()}</span>
+                        {unit && ` ${t(unit)}`}
+                      </div>
+                    ))}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>{t('steam.solarNote')}</p>
     </div>
   )
+}
+
+const cellStyle: React.CSSProperties = {
+  textAlign: 'left',
+  verticalAlign: 'top',
+  padding: '8px 12px',
+  borderBottom: '1px solid var(--border)',
 }
 
 function Stat({ label, value, color, sub }: { label: string; value: string; color?: string; sub?: string }) {

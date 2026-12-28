@@ -27,6 +27,13 @@ function getWagonThroughput(pumps: number, wagons: number, distance: number): nu
   return (wagons * WAGON_CAPACITY) / cycle
 }
 
+// In 2.0 every fluid flows at the same rate, so the choice only changes the picture
+const FLUIDS = [
+  { id: 'crudeOil', color: '#4a4a52' },
+  { id: 'water', color: '#1f6fc4' },
+  { id: 'sulfuricAcid', color: '#a89a10' },
+]
+
 const SVG_W = 520
 const SVG_H = 120
 const BAR_W = 520
@@ -34,6 +41,7 @@ const BAR_H = 100
 
 export default function FluidWagon() {
   const { t } = useTranslation()
+  const [fluidIdx, setFluidIdx] = useState(0)
   const [pumps, setPumps] = useState(2)
   const [wagons, setWagons] = useState(2)
   const [pipeDistance, setPipeDistance] = useState(500)
@@ -59,6 +67,18 @@ export default function FluidWagon() {
 
   return (
     <div>
+      <div className="controls-row">
+        <div className="control-group">
+          <label>{t('fluidWagon.fluid')}:</label>
+          {FLUIDS.map((f, i) => (
+            <button key={f.id} className={`btn ${fluidIdx === i ? 'active' : ''}`} onClick={() => setFluidIdx(i)}>
+              {t(`fluidWagon.${f.id}`)}
+            </button>
+          ))}
+        </div>
+        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{t('fluidWagon.fluidNote')}</span>
+      </div>
+
       {/* Pump count selector */}
       <div className="controls-row">
         <div className="control-group">
@@ -119,20 +139,23 @@ export default function FluidWagon() {
           width={wagonW}
           height={wagonH}
           rx={6}
-          fill="#1a2233"
+          fill={FLUIDS[fluidIdx].color}
           stroke="#4080e0"
           strokeWidth={2}
         />
         {/* Wagon label */}
         <text
           x={wagonX + wagonW / 2}
-          y={wagonY + wagonH / 2 + 4}
+          y={wagonY + wagonH / 2 + 14}
           textAnchor="middle"
           fill="#ffffffcc"
           fontSize={12}
           fontFamily="monospace"
         >
           {WAGON_CAPACITY.toLocaleString()} u
+        </text>
+        <text x={wagonX + wagonW / 2} y={wagonY + wagonH / 2 - 4} textAnchor="middle" fill="#fff" fontSize={13} fontWeight={700}>
+          {t(`fluidWagon.${FLUIDS[fluidIdx].id}`)}
         </text>
         {/* Wheels */}
         <circle cx={wagonX + 30} cy={wagonY + wagonH + 6} r={6} fill="#333" stroke="#555" strokeWidth={1.5} />

@@ -54,6 +54,13 @@ const ITEMS = {
   scienceGreen: { time: 6, output: 1, maker: 'assembler', prodAllowed: true },
   scienceBlue: { time: 24, output: 2, maker: 'assembler', prodAllowed: true },
   scienceBlack: { time: 10, output: 2, maker: 'assembler', prodAllowed: true },
+  rail: { time: 0.5, output: 2, maker: 'assembler', prodAllowed: false },
+  electricFurnace: { time: 5, output: 1, maker: 'assembler', prodAllowed: false },
+  prodModule: { time: 15, output: 1, maker: 'em', prodAllowed: false },
+  robotFrame: { time: 20, output: 1, maker: 'assembler', prodAllowed: true },
+  lowDensity: { time: 15, output: 1, maker: 'assembler', prodAllowed: true },
+  sciencePurple: { time: 21, output: 3, maker: 'assembler', prodAllowed: true },
+  scienceYellow: { time: 21, output: 3, maker: 'assembler', prodAllowed: true },
 } satisfies Record<string, Item>
 
 export type ItemId = keyof typeof ITEMS
@@ -70,10 +77,15 @@ export const CHAINS: Chain[] = [
   { product: 'blueCircuit', ingredients: [['greenCircuit', 20], ['redCircuit', 2]] },
   { product: 'steel', ingredients: [['ironPlate', 5]] },
   { product: 'rocketFuel', ingredients: [['solidFuel', 10]] },
+]
+
+export const SCIENCE_CHAINS: Chain[] = [
   { product: 'scienceRed', ingredients: [['gear', 1]] },
   { product: 'scienceGreen', ingredients: [['inserter', 1], ['belt', 1]] },
   { product: 'scienceBlack', ingredients: [['piercingRounds', 1], ['grenade', 1], ['wall', 2]] },
   { product: 'scienceBlue', ingredients: [['redCircuit', 3], ['engine', 2], ['sulfur', 1]] },
+  { product: 'sciencePurple', ingredients: [['rail', 30], ['electricFurnace', 1], ['prodModule', 1]] },
+  { product: 'scienceYellow', ingredients: [['lowDensity', 3], ['blueCircuit', 2], ['robotFrame', 1]] },
 ]
 
 export type MachineId = Tier['id'] | 'stoneFurnace' | 'chemicalPlant'

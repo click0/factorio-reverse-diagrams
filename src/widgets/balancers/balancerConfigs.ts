@@ -23,6 +23,6 @@ export const CONFIGS: BalancerConfig[] = [
   // A third stage removes the bottleneck of the two-stage 4→4
   { id: '4to4tu', lanes: 4, inputs: range(4), outputs: range(4), stages: 3, wires: [CROSS_4, CROSS_4], loops: [], throughputUnlimited: true },
   // 8→8 with two outputs looped back to the two spare inputs
-  { id: '6to6', lanes: 8, inputs: range(6), outputs: range(6), stages: 3, wires: WIRES_8, loops: [{ from: 6, to: 7 }, { from: 7, to: 6 }], throughputUnlimited: false },
+  { id: '6to6', lanes: 8, inputs: range(6), outputs: range(6), stages: 3, wires: WIRES_8, loops: [{ from: 6, to: 6 }, { from: 7, to: 7 }], throughputUnlimited: false },
   { id: '8to8', lanes: 8, inputs: range(8), outputs: range(8), stages: 3, wires: WIRES_8, loops: [], throughputUnlimited: false },
 ]
