@@ -1,89 +1,86 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { QUALITIES } from '../../data/quality'
+import QualityButtons from '../../components/QualityButtons'
 
-const GRID = 16
-const CELL = 28
+// One cell is one tile
+const GRID = 32
+const CELL = 14
 const PAD = 6
 
 type PoleType = 'small' | 'medium' | 'big' | 'substation'
-type QualityTier = 'normal' | 'uncommon' | 'rare' | 'epic' | 'legendary'
 
 interface Pole {
   type: PoleType
+  /** Tile under the pole; for 2x2 poles the bottom right one */
   row: number
   col: number
 }
 
-const QUALITY_MULT: Record<QualityTier, number> = {
-  normal: 1.0, uncommon: 1.3, rare: 1.6, epic: 1.9, legendary: 2.5,
+// Factorio 2.1. Source: wube/factorio-data 2.1.28 (electric-pole prototypes)
+// supply: distance from the centre, so a substation powers 18x18 tiles
+const BASE_STATS: Record<PoleType, { wireReach: number; supply: number; size: 1 | 2; color: string }> = {
+  small: { wireReach: 7.5, supply: 2.5, size: 1, color: '#e9a820' },
+  medium: { wireReach: 9, supply: 3.5, size: 1, color: '#4080e0' },
+  big: { wireReach: 32, supply: 2, size: 2, color: '#4caf50' },
+  substation: { wireReach: 18, supply: 9, size: 2, color: '#9c27b0' },
 }
 
-const QUALITY_COLORS: Record<QualityTier, string> = {
-  normal: '#8a8a8a', uncommon: '#4caf50', rare: '#2196f3', epic: '#9c27b0', legendary: '#ff9800',
-}
+/** A new pole is not wired automatically to more than 5 others */
+const MAX_AUTO_WIRES = 5
 
-// Base stats (normal quality)
-const BASE_STATS: Record<PoleType, { wireReach: number; supplyArea: number; color: string; maxConn: number }> = {
-  small: { wireReach: 7.5, supplyArea: 2.5, color: '#e9a820', maxConn: 2 },
-  medium: { wireReach: 9, supplyArea: 3.5, color: '#4080e0', maxConn: 2 },
-  big: { wireReach: 30, supplyArea: 2, color: '#4caf50', maxConn: 4 },
-  substation: { wireReach: 18, supplyArea: 9, color: '#9c27b0', maxConn: 4 },
-}
-
-function getStats(type: PoleType, quality: QualityTier) {
+function getStats(type: PoleType, quality: number) {
   const base = BASE_STATS[type]
-  const mult = QUALITY_MULT[quality]
-  return {
-    wireReach: base.wireReach * mult,
-    supplyArea: Math.ceil(base.supplyArea * mult),
-    color: base.color,
-    maxConn: base.maxConn, // maxConn not affected by quality
-  }
+  const { level } = QUALITIES[quality]
+  // Per quality level: +2 tiles of wire reach, +1 tile of supply distance on every side
+  return { ...base, wireReach: base.wireReach + 2 * level, supply: base.supply + level }
 }
 
-function getConnections(poles: Pole[], quality: QualityTier): [number, number][] {
+/** Centre in tiles: the middle of a tile for 1x1 poles, a tile corner for 2x2 poles */
+function centre(p: Pole) {
+  const offset = BASE_STATS[p.type].size === 1 ? 0.5 : 0
+  return { x: p.col + offset, y: p.row + offset }
+}
+
+function occupies(p: Pole, row: number, col: number): boolean {
+  const size = BASE_STATS[p.type].size
+  return row <= p.row && row > p.row - size && col <= p.col && col > p.col - size
+}
+
+function getConnections(poles: Pole[], quality: number): [number, number][] {
   const candidates: { i: number; j: number; dist: number }[] = []
   for (let i = 0; i < poles.length; i++) {
     for (let j = i + 1; j < poles.length; j++) {
-      const a = poles[i], b = poles[j]
-      const dist = Math.sqrt((a.row - b.row) ** 2 + (a.col - b.col) ** 2)
-      const reachA = getStats(a.type, quality).wireReach / 2 // half reach in grid cells
-      const reachB = getStats(b.type, quality).wireReach / 2
-      if (dist <= Math.min(reachA, reachB)) {
-        candidates.push({ i, j, dist })
-      }
+      const a = centre(poles[i]), b = centre(poles[j])
+      const dist = Math.hypot(a.x - b.x, a.y - b.y)
+      // The shorter reach of the two poles decides
+      const reach = Math.min(getStats(poles[i].type, quality).wireReach, getStats(poles[j].type, quality).wireReach)
+      if (dist <= reach) candidates.push({ i, j, dist })
     }
   }
   candidates.sort((a, b) => a.dist - b.dist)
 
-  const connCount = new Map<number, number>()
+  const wired = poles.map(() => new Set<number>())
   const connections: [number, number][] = []
-
   for (const { i, j } of candidates) {
-    const aCount = connCount.get(i) || 0
-    const bCount = connCount.get(j) || 0
-    const aMax = BASE_STATS[poles[i].type].maxConn
-    const bMax = BASE_STATS[poles[j].type].maxConn
-    if (aCount < aMax && bCount < bMax) {
-      connections.push([i, j])
-      connCount.set(i, aCount + 1)
-      connCount.set(j, bCount + 1)
-    }
+    if (wired[i].size >= MAX_AUTO_WIRES || wired[j].size >= MAX_AUTO_WIRES) continue
+    // Skip wires that would only close a triangle
+    if ([...wired[i]].some(k => wired[j].has(k))) continue
+    wired[i].add(j)
+    wired[j].add(i)
+    connections.push([i, j])
   }
-
   return connections
 }
 
-function getSuppliedCells(poles: Pole[], quality: QualityTier): Set<number> {
+function getSuppliedCells(poles: Pole[], quality: number): Set<number> {
   const supplied = new Set<number>()
   for (const pole of poles) {
-    const area = getStats(pole.type, quality).supplyArea
-    for (let dr = -area; dr <= area; dr++) {
-      for (let dc = -area; dc <= area; dc++) {
-        const r = pole.row + dr, c = pole.col + dc
-        if (r >= 0 && r < GRID && c >= 0 && c < GRID) {
-          supplied.add(r * GRID + c)
-        }
+    const { supply } = getStats(pole.type, quality)
+    const { x, y } = centre(pole)
+    for (let r = Math.max(0, y - supply); r < Math.min(GRID, y + supply); r++) {
+      for (let c = Math.max(0, x - supply); c < Math.min(GRID, x + supply); c++) {
+        supplied.add(r * GRID + c)
       }
     }
   }
@@ -94,15 +91,15 @@ export default function ElectricNetwork() {
   const { t } = useTranslation()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [poles, setPoles] = useState<Pole[]>([
-    { type: 'substation', row: 4, col: 4 },
-    { type: 'substation', row: 4, col: 11 },
-    { type: 'medium', row: 8, col: 7 },
-    { type: 'small', row: 11, col: 3 },
-    { type: 'small', row: 11, col: 5 },
-    { type: 'big', row: 12, col: 12 },
+    { type: 'substation', row: 9, col: 9 },
+    { type: 'substation', row: 9, col: 26 },
+    { type: 'medium', row: 18, col: 13 },
+    { type: 'small', row: 23, col: 7 },
+    { type: 'small', row: 23, col: 13 },
+    { type: 'big', row: 26, col: 26 },
   ])
   const [tool, setTool] = useState<PoleType>('medium')
-  const [quality, setQuality] = useState<QualityTier>('normal')
+  const [quality, setQuality] = useState(0)
   const [showReach, setShowReach] = useState(true)
 
   const cW = GRID * CELL + PAD * 2
@@ -153,9 +150,10 @@ export default function ElectricNetwork() {
     if (showReach) {
       for (const pole of poles) {
         const stat = getStats(pole.type, quality)
-        const cx = PAD + pole.col * CELL + CELL / 2
-        const cy = PAD + pole.row * CELL + CELL / 2
-        const radiusPx = (stat.wireReach / 2) * CELL
+        const { x, y } = centre(pole)
+        const cx = PAD + x * CELL
+        const cy = PAD + y * CELL
+        const radiusPx = stat.wireReach * CELL
 
         // Wire reach (dashed circle)
         ctx.strokeStyle = stat.color + '25'
@@ -170,43 +168,31 @@ export default function ElectricNetwork() {
 
     // Wire connections
     for (const [i, j] of connections) {
-      const a = poles[i], b = poles[j]
+      const a = centre(poles[i]), b = centre(poles[j])
       ctx.strokeStyle = '#e0404080'
       ctx.lineWidth = 1.5
       ctx.beginPath()
-      ctx.moveTo(PAD + a.col * CELL + CELL / 2, PAD + a.row * CELL + CELL / 2)
-      ctx.lineTo(PAD + b.col * CELL + CELL / 2, PAD + b.row * CELL + CELL / 2)
+      ctx.moveTo(PAD + a.x * CELL, PAD + a.y * CELL)
+      ctx.lineTo(PAD + b.x * CELL, PAD + b.y * CELL)
       ctx.stroke()
     }
 
-    // Count connections per pole
-    const connPerPole = new Map<number, number>()
-    for (const [i, j] of connections) {
-      connPerPole.set(i, (connPerPole.get(i) || 0) + 1)
-      connPerPole.set(j, (connPerPole.get(j) || 0) + 1)
-    }
-
     // Poles
-    for (let pi = 0; pi < poles.length; pi++) {
-      const pole = poles[pi]
-      const px = PAD + pole.col * CELL, py = PAD + pole.row * CELL
-      const stat = getStats(pole.type, quality)
-      const count = connPerPole.get(pi) || 0
-      const atMax = count >= stat.maxConn
-
-      ctx.fillStyle = atMax ? '#ff980030' : stat.color + '50'
-      ctx.fillRect(px + 3, py + 3, CELL - 6, CELL - 6)
-      ctx.strokeStyle = atMax ? '#ff9800' : stat.color
-      ctx.lineWidth = atMax ? 2 : 1.5
-      ctx.strokeRect(px + 3, py + 3, CELL - 6, CELL - 6)
+    for (const pole of poles) {
+      const { size, color } = BASE_STATS[pole.type]
+      const { x, y } = centre(pole)
+      const half = (size * CELL) / 2 - 1
+      const px = PAD + x * CELL, py = PAD + y * CELL
+      ctx.fillStyle = color + '90'
+      ctx.fillRect(px - half, py - half, half * 2, half * 2)
+      ctx.strokeStyle = color
+      ctx.lineWidth = 1.5
+      ctx.strokeRect(px - half, py - half, half * 2, half * 2)
       ctx.fillStyle = '#fff'
-      ctx.font = '8px monospace'
+      ctx.font = `bold ${size === 1 ? 9 : 14}px monospace`
       ctx.textAlign = 'center'
-      ctx.fillText(pole.type[0].toUpperCase(), px + CELL / 2, py + CELL / 2 + 1)
-
-      ctx.fillStyle = atMax ? '#ff9800' : '#ffffff60'
-      ctx.font = '7px monospace'
-      ctx.fillText(`${count}/${stat.maxConn}`, px + CELL / 2, py + CELL - 4)
+      ctx.textBaseline = 'middle'
+      ctx.fillText(pole.type === 'substation' ? 'P' : pole.type[0].toUpperCase(), px, py + 1)
     }
   }, [poles, connections, supplied, quality, showReach])
 
@@ -223,11 +209,15 @@ export default function ElectricNetwork() {
     const col = Math.floor(((e.clientX - rect.left) * scale - PAD) / CELL)
     const row = Math.floor(((e.clientY - rect.top) * scale - PAD) / CELL)
     if (col < 0 || col >= GRID || row < 0 || row >= GRID) return
-    const existing = poles.findIndex(p => p.row === row && p.col === col)
+    const existing = poles.findIndex(p => occupies(p, row, col))
     if (existing >= 0) {
       setPoles(prev => prev.filter((_, i) => i !== existing))
     } else {
-      setPoles(prev => [...prev, { type: tool, row, col }])
+      const size = BASE_STATS[tool].size
+      const pole = { type: tool, row: Math.max(row, size - 1), col: Math.max(col, size - 1) }
+      const blocked = Array.from({ length: size * size }, (_, i) => [pole.row - Math.floor(i / size), pole.col - (i % size)])
+        .some(([r, c]) => poles.some(p => occupies(p, r, c)))
+      if (!blocked) setPoles(prev => [...prev, pole])
     }
   }
 
@@ -254,16 +244,7 @@ export default function ElectricNetwork() {
       </div>
 
       <div className="controls-row">
-        <div className="control-group">
-          <label>{t('electric.quality')}:</label>
-          {(['normal', 'uncommon', 'rare', 'epic', 'legendary'] as QualityTier[]).map(q => (
-            <button key={q} className={`btn ${quality === q ? 'active' : ''}`}
-              style={quality === q ? { borderColor: QUALITY_COLORS[q], color: QUALITY_COLORS[q] } : {}}
-              onClick={() => setQuality(q)}>
-              {t(`electric.q.${q}`)}
-            </button>
-          ))}
-        </div>
+        <QualityButtons label={t('electric.quality')} value={quality} onChange={setQuality} />
         <div className="control-group">
           <label>
             <input type="checkbox" checked={showReach} onChange={e => setShowReach(e.target.checked)} />
@@ -283,14 +264,13 @@ export default function ElectricNetwork() {
 
           {/* Pole stats table for current quality */}
           <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', borderRadius: 6, padding: '8px 10px', fontSize: 10 }}>
-            <div style={{ color: 'var(--text-muted)', marginBottom: 4, fontWeight: 600 }}>{t('electric.statsAt')} {t(`electric.q.${quality}`)}</div>
+            <div style={{ color: 'var(--text-muted)', marginBottom: 4, fontWeight: 600 }}>{t('electric.statsAt')} {t(`electric.q.${QUALITIES[quality].id}`)}</div>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ color: 'var(--text-muted)' }}>
                   <th style={{ textAlign: 'left', padding: '2px 4px' }}>{t('electric.type')}</th>
                   <th style={{ textAlign: 'right', padding: '2px 4px' }}>{t('electric.reach')}</th>
                   <th style={{ textAlign: 'right', padding: '2px 4px' }}>{t('electric.area')}</th>
-                  <th style={{ textAlign: 'right', padding: '2px 4px' }}>{t('electric.maxC')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -298,8 +278,7 @@ export default function ElectricNetwork() {
                   <tr key={s.type}>
                     <td style={{ padding: '2px 4px', color: s.color }}>{t(`electric.${s.type}`)}</td>
                     <td style={{ padding: '2px 4px', textAlign: 'right', fontFamily: 'monospace', color: 'var(--text-secondary)' }}>{s.wireReach.toFixed(1)}</td>
-                    <td style={{ padding: '2px 4px', textAlign: 'right', fontFamily: 'monospace', color: 'var(--text-secondary)' }}>{s.supplyArea}</td>
-                    <td style={{ padding: '2px 4px', textAlign: 'right', fontFamily: 'monospace', color: 'var(--text-secondary)' }}>{s.maxConn}</td>
+                    <td style={{ padding: '2px 4px', textAlign: 'right', fontFamily: 'monospace', color: 'var(--text-secondary)' }}>{s.supply * 2}×{s.supply * 2}</td>
                   </tr>
                 ))}
               </tbody>

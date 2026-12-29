@@ -1,8 +1,10 @@
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { INSERTERS, itemsPerSecond } from '../../data/inserters'
+import { QUALITIES } from '../../data/quality'
+import QualityButtons from '../../components/QualityButtons'
 
-const WAGON_SLOTS = 40
+const BASE_WAGON_SLOTS = 40 // grows with quality since Factorio 2.1
 
 export default function CargoWagon() {
   const { t } = useTranslation()
@@ -11,16 +13,19 @@ export default function CargoWagon() {
   const [stackLevel, setStackLevel] = useState(0)
   const [itemStackSize, setItemStackSize] = useState(50)
 
+  const [qualityIdx, setQualityIdx] = useState(0)
+
   const ins = INSERTERS[inserterIdx]
+  const wagonSlots = BASE_WAGON_SLOTS * QUALITIES[qualityIdx].cargoWagonSlots
 
   const results = useMemo(() => {
     const perInserter = itemsPerSecond(ins, stackLevel)
     const totalRate = perInserter * inserterCount
-    const totalItems = WAGON_SLOTS * itemStackSize
+    const totalItems = wagonSlots * itemStackSize
     const fillTime = totalItems / totalRate
 
     return { perInserter, totalRate, totalItems, fillTime }
-  }, [ins, inserterCount, stackLevel, itemStackSize])
+  }, [ins, inserterCount, stackLevel, itemStackSize, wagonSlots])
 
   return (
     <div>
@@ -67,12 +72,17 @@ export default function CargoWagon() {
         </div>
       </div>
 
+      {/* Wagon quality */}
+      <div className="controls-row">
+        <QualityButtons label={t('cargo.wagonQuality')} value={qualityIdx} onChange={setQualityIdx} />
+      </div>
+
       {/* Stat boxes */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginTop: 12 }}>
         <Stat label={t('cargo.itemsPerSec')} value={`${results.totalRate.toFixed(2)}/s`} color="var(--accent)" />
         <Stat label={t('cargo.fillTime')} value={formatTime(results.fillTime)} color="#4caf50" />
         <Stat label={t('cargo.totalItems')} value={results.totalItems.toLocaleString()} />
-        <Stat label={t('cargo.wagonSlots')} value={`${WAGON_SLOTS}`} />
+        <Stat label={t('cargo.wagonSlots')} value={`${wagonSlots}`} />
       </div>
 
       {/* Detail table */}
@@ -90,7 +100,7 @@ export default function CargoWagon() {
             {INSERTERS.map((def, i) => {
               const rate = itemsPerSecond(def, stackLevel)
               const total = rate * inserterCount
-              const totalItems = WAGON_SLOTS * itemStackSize
+              const totalItems = wagonSlots * itemStackSize
               const time = totalItems / total
               const isActive = i === inserterIdx
 
@@ -118,10 +128,10 @@ export default function CargoWagon() {
       {/* Visual wagon representation */}
       <div style={{ marginTop: 16, background: '#0d1117', borderRadius: 4, padding: 12 }}>
         <div style={{ fontSize: 10, color: '#ffffff50', marginBottom: 6 }}>
-          {t('cargo.wagonSlots')}: {WAGON_SLOTS} x {itemStackSize} = {results.totalItems.toLocaleString()} {t('cargo.totalItems').toLowerCase()}
+          {t('cargo.wagonSlots')}: {wagonSlots} x {itemStackSize} = {results.totalItems.toLocaleString()} {t('cargo.totalItems').toLowerCase()}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 2 }}>
-          {Array.from({ length: WAGON_SLOTS }, (_, i) => (
+          {Array.from({ length: wagonSlots }, (_, i) => (
             <div key={i} style={{
               aspectRatio: '1',
               background: 'var(--bg-surface)',

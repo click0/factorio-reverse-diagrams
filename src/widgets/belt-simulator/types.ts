@@ -10,6 +10,7 @@ export interface BeltTier {
   color: string
   itemsPerSecond: number
   tilesPerTick: number
+  /** Per lane */
   slotsPerTile: number
 }
 
@@ -43,8 +44,8 @@ export const ITEMS: Record<ItemType, Item> = {
 }
 
 export const BELT_TIERS: BeltTier[] = [
-  { id: 'yellow', color: '#e9c73e', itemsPerSecond: 15, tilesPerTick: 0.03125, slotsPerTile: 4.571 },
-  { id: 'red', color: '#e04040', itemsPerSecond: 30, tilesPerTick: 0.0625, slotsPerTile: 4.571 },
-  { id: 'blue', color: '#4080e0', itemsPerSecond: 45, tilesPerTick: 0.09375, slotsPerTile: 4.571 },
-  { id: 'turbo', color: '#40e080', itemsPerSecond: 90, tilesPerTick: 0.1875, slotsPerTile: 4.571 },
+  { id: 'yellow', color: '#e9c73e', itemsPerSecond: 15, tilesPerTick: 0.03125, slotsPerTile: 4 },
+  { id: 'red', color: '#e04040', itemsPerSecond: 30, tilesPerTick: 0.0625, slotsPerTile: 4 },
+  { id: 'blue', color: '#4080e0', itemsPerSecond: 45, tilesPerTick: 0.09375, slotsPerTile: 4 },
+  { id: 'turbo', color: '#40e080', itemsPerSecond: 60, tilesPerTick: 0.125, slotsPerTile: 4 },
 ]

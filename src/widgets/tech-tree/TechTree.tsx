@@ -9,29 +9,46 @@ interface Technology {
   cost: number
 }
 
+// Factorio 2.1 with Space Age. Source: wube/factorio-data 2.1.28 (technology prototypes).
+// Only key technologies are listed; an edge may skip technologies in between.
+// cost 0: unlocked by a trigger (see tech.trigger.*) instead of science packs.
 const TECHS: Technology[] = [
-  { id: 'automation', tier: 0, prerequisites: [], sciencePacks: ['automation'], cost: 10 },
-  { id: 'logistics', tier: 0, prerequisites: [], sciencePacks: ['automation'], cost: 20 },
-  { id: 'electronics', tier: 0, prerequisites: [], sciencePacks: ['automation'], cost: 30 },
-  { id: 'steel-processing', tier: 1, prerequisites: [], sciencePacks: ['automation', 'logistic'], cost: 50 },
-  { id: 'military', tier: 1, prerequisites: [], sciencePacks: ['automation', 'logistic'], cost: 50 },
-  { id: 'oil-processing', tier: 1, prerequisites: ['electronics'], sciencePacks: ['automation', 'logistic'], cost: 75 },
-  { id: 'advanced-electronics', tier: 2, prerequisites: ['electronics', 'oil-processing'], sciencePacks: ['automation', 'logistic', 'chemical'], cost: 100 },
-  { id: 'modules', tier: 2, prerequisites: ['advanced-electronics'], sciencePacks: ['automation', 'logistic', 'chemical'], cost: 100 },
-  { id: 'robotics', tier: 2, prerequisites: ['advanced-electronics', 'steel-processing'], sciencePacks: ['automation', 'logistic', 'chemical'], cost: 150 },
-  { id: 'nuclear-power', tier: 3, prerequisites: ['oil-processing', 'steel-processing'], sciencePacks: ['automation', 'logistic', 'chemical'], cost: 200 },
-  { id: 'logistics-3', tier: 3, prerequisites: ['robotics', 'modules'], sciencePacks: ['automation', 'logistic', 'chemical', 'production'], cost: 300 },
-  { id: 'rocket-silo', tier: 4, prerequisites: ['advanced-electronics', 'robotics', 'nuclear-power'], sciencePacks: ['automation', 'logistic', 'chemical', 'production', 'utility'], cost: 1000 },
-  { id: 'space-science', tier: 5, prerequisites: ['rocket-silo'], sciencePacks: ['automation', 'logistic', 'chemical', 'production', 'utility', 'space'], cost: 2000 },
-  { id: 'spidertron', tier: 4, prerequisites: ['robotics', 'nuclear-power', 'military'], sciencePacks: ['automation', 'logistic', 'chemical', 'production', 'utility', 'military'], cost: 500 },
+  { id: 'steam-power', tier: 0, prerequisites: [], sciencePacks: [], cost: 0 },
+  { id: 'electronics', tier: 0, prerequisites: [], sciencePacks: [], cost: 0 },
+  { id: 'automation-science-pack', tier: 1, prerequisites: ['steam-power', 'electronics'], sciencePacks: [], cost: 0 },
+  { id: 'automation', tier: 2, prerequisites: ['automation-science-pack'], sciencePacks: ['automation'], cost: 10 },
+  { id: 'logistics', tier: 2, prerequisites: ['automation-science-pack'], sciencePacks: ['automation'], cost: 20 },
+  { id: 'steel-processing', tier: 2, prerequisites: ['automation-science-pack'], sciencePacks: ['automation'], cost: 50 },
+  { id: 'logistic-science-pack', tier: 2, prerequisites: ['automation-science-pack'], sciencePacks: ['automation'], cost: 75 },
+  { id: 'military', tier: 2, prerequisites: ['automation-science-pack'], sciencePacks: ['automation'], cost: 10 },
+  { id: 'oil-processing', tier: 3, prerequisites: ['automation', 'steel-processing', 'logistic-science-pack'], sciencePacks: [], cost: 0 },
+  { id: 'military-science-pack', tier: 3, prerequisites: ['steel-processing', 'logistic-science-pack', 'military'], sciencePacks: ['automation', 'logistic'], cost: 30 },
+  { id: 'advanced-circuit', tier: 4, prerequisites: ['oil-processing'], sciencePacks: ['automation', 'logistic'], cost: 200 },
+  { id: 'modules', tier: 5, prerequisites: ['advanced-circuit'], sciencePacks: ['automation', 'logistic'], cost: 100 },
+  { id: 'chemical-science-pack', tier: 5, prerequisites: ['advanced-circuit'], sciencePacks: ['automation', 'logistic'], cost: 75 },
+  { id: 'processing-unit', tier: 6, prerequisites: ['chemical-science-pack'], sciencePacks: ['automation', 'logistic', 'chemical'], cost: 300 },
+  { id: 'robotics', tier: 6, prerequisites: ['chemical-science-pack'], sciencePacks: ['automation', 'logistic', 'chemical'], cost: 75 },
+  { id: 'nuclear-power', tier: 6, prerequisites: ['chemical-science-pack'], sciencePacks: ['automation', 'logistic', 'chemical'], cost: 800 },
+  { id: 'production-science-pack', tier: 6, prerequisites: ['logistics', 'modules', 'chemical-science-pack'], sciencePacks: ['automation', 'logistic', 'chemical'], cost: 100 },
+  { id: 'logistics-3', tier: 7, prerequisites: ['production-science-pack'], sciencePacks: ['automation', 'logistic', 'chemical', 'production'], cost: 300 },
+  { id: 'rocket-silo', tier: 7, prerequisites: ['processing-unit', 'robotics'], sciencePacks: ['automation', 'logistic', 'chemical'], cost: 1000 },
+  { id: 'utility-science-pack', tier: 7, prerequisites: ['processing-unit', 'robotics'], sciencePacks: ['automation', 'logistic', 'chemical'], cost: 100 },
+  { id: 'space-platform', tier: 8, prerequisites: ['rocket-silo'], sciencePacks: [], cost: 0 },
+  { id: 'space-science-pack', tier: 9, prerequisites: ['space-platform'], sciencePacks: [], cost: 0 },
+  { id: 'planet-discovery-vulcanus', tier: 10, prerequisites: ['space-science-pack'], sciencePacks: ['automation', 'logistic', 'chemical', 'space'], cost: 1000 },
+  { id: 'planet-discovery-gleba', tier: 10, prerequisites: ['space-science-pack'], sciencePacks: ['automation', 'logistic', 'chemical', 'space'], cost: 1000 },
+  { id: 'planet-discovery-fulgora', tier: 10, prerequisites: ['space-science-pack'], sciencePacks: ['automation', 'logistic', 'chemical', 'space'], cost: 1000 },
+  { id: 'planet-discovery-aquilo', tier: 11, prerequisites: ['military-science-pack', 'production-science-pack', 'utility-science-pack', 'planet-discovery-vulcanus', 'planet-discovery-gleba', 'planet-discovery-fulgora'], sciencePacks: ['automation', 'logistic', 'chemical', 'production', 'utility', 'space', 'metallurgic', 'agricultural', 'electromagnetic'], cost: 3000 },
+  { id: 'spidertron', tier: 11, prerequisites: ['military-science-pack', 'nuclear-power', 'production-science-pack', 'utility-science-pack', 'planet-discovery-gleba'], sciencePacks: ['automation', 'logistic', 'military', 'chemical', 'production', 'utility', 'space', 'agricultural'], cost: 2500 },
 ]
 
-const TIER_COLORS = ['#4caf50', '#2196f3', '#9c27b0', '#ff9800', '#f44336', '#e91e63']
-const SVG_W = 760
-const SVG_H = 380
-const NODE_W = 100
+const TIER_COLORS = ['#8bc34a', '#8bc34a', '#4caf50', '#26a69a', '#00bcd4', '#2196f3', '#5c6bc0', '#9c27b0', '#ff9800', '#ff7043', '#f44336', '#e91e63']
+const NODE_W = 116
 const NODE_H = 30
-const TIER_GAP = 130
+const TIER_GAP = 146
+const PAD_X = 12
+const SVG_W = PAD_X * 2 + NODE_W + TIER_GAP * Math.max(...TECHS.map(tech => tech.tier))
+const SVG_H = 330
 
 function layoutTechs(techs: Technology[]) {
   const tiers = new Map<number, Technology[]>()
@@ -42,10 +59,10 @@ function layoutTechs(techs: Technology[]) {
 
   const positions = new Map<string, { x: number; y: number }>()
   for (const [tier, list] of tiers) {
-    const x = 50 + tier * TIER_GAP
-    const startY = (SVG_H - list.length * (NODE_H + 16)) / 2
+    const x = PAD_X + NODE_W / 2 + tier * TIER_GAP
+    const startY = (SVG_H - list.length * (NODE_H + 26) + 26) / 2
     list.forEach((tech, i) => {
-      positions.set(tech.id, { x, y: startY + i * (NODE_H + 16) })
+      positions.set(tech.id, { x, y: startY + i * (NODE_H + 26) })
     })
   }
   return positions
@@ -88,7 +105,8 @@ export default function TechTree() {
         {selected && <button className="btn" onClick={() => setSelected(null)}>{t('recipe.clearHighlight')}</button>}
       </div>
 
-      <svg viewBox={`0 0 ${SVG_W} ${SVG_H}`} style={{ width: '100%', maxWidth: SVG_W, background: '#0d1117', borderRadius: 4, marginTop: 8 }}>
+      <div style={{ overflowX: 'auto', background: '#0d1117', borderRadius: 4, marginTop: 8 }}>
+      <svg viewBox={`0 0 ${SVG_W} ${SVG_H}`} width={SVG_W} height={SVG_H} style={{ display: 'block' }}>
         <defs>
           <marker id="tech-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
             <polygon points="0 0, 8 3, 0 6" fill="#ffffff40" />
@@ -121,6 +139,7 @@ export default function TechTree() {
           return (
             <g key={tech.id} onClick={() => setSelected(selected === tech.id ? null : tech.id)}
               style={{ cursor: 'pointer', opacity: dim ? 0.15 : matchesFilter ? 1 : 0.2 }}>
+              <rect x={pos.x - NODE_W / 2} y={pos.y} width={NODE_W} height={NODE_H} rx={4} fill="#0d1117" />
               <rect x={pos.x - NODE_W / 2} y={pos.y} width={NODE_W} height={NODE_H} rx={4}
                 fill={isHL ? TIER_COLORS[tech.tier] + '40' : TIER_COLORS[tech.tier] + '15'}
                 stroke={isHL ? '#ffffff' : isUpstream ? '#e9a820' : TIER_COLORS[tech.tier]}
@@ -133,6 +152,8 @@ export default function TechTree() {
           )
         })}
       </svg>
+      </div>
+      <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>{t('tech.note')}</p>
 
       {/* Info panel */}
       {selectedTech && (
@@ -140,7 +161,9 @@ export default function TechTree() {
           <strong style={{ color: 'var(--accent)' }}>{t(`tech.${selectedTech.id}`)}</strong>
           <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 8 }}>{t('common.tier')} {selectedTech.tier}</span>
           <div style={{ marginTop: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
-            {t('tech.cost')}: {selectedTech.cost} | {t('tech.packs')}: {selectedTech.sciencePacks.join(', ')}
+            {selectedTech.cost > 0
+              ? <>{t('tech.cost')}: {selectedTech.cost.toLocaleString()} × ({selectedTech.sciencePacks.map(p => t(`tech.pack.${p}`)).join(', ')})</>
+              : <>{t('tech.trigger')}: {t(`tech.trigger.${selectedTech.id}`)}</>}
           </div>
           {selectedTech.prerequisites.length > 0 && (
             <div style={{ marginTop: 4, fontSize: 11, color: 'var(--text-muted)' }}>

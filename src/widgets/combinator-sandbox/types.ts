@@ -29,6 +29,8 @@ export interface DeciderConfig {
   op: DeciderOp
   outputSignal: SignalType
   outputOne: boolean // true = output 1, false = output input count
+  /** Factorio 2.1 else output: sent with the value 1 when the condition fails */
+  elseSignal: SignalType | null
 }
 
 export interface CombinatorEntity {

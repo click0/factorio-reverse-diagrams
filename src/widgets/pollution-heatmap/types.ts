@@ -37,7 +37,7 @@ export const TILE_COLORS: Record<TileType, string> = {
 
 export const ENTITIES: EntityDef[] = [
   { name: 'Boiler', pollutionPerMinute: 30, color: '#ff6b35' },
-  { name: 'Steam Engine', pollutionPerMinute: 9, color: '#ffa040' },
+  { name: 'Oil Refinery', pollutionPerMinute: 6, color: '#ffa040' },
   { name: 'Assembler', pollutionPerMinute: 4, color: '#4080e0' },
   { name: 'Mining Drill', pollutionPerMinute: 10, color: '#c0a040' },
   { name: 'Furnace', pollutionPerMinute: 4, color: '#e04040' },

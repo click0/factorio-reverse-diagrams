@@ -9,18 +9,17 @@ interface Turret {
   dmgType: 'physical' | 'fire' | 'electric' | 'laser'
 }
 
+// Factorio 2.1, normal quality, no damage research. Source: wube/factorio-data 2.1.28
+// gun: firearm magazine, 5 damage x 10 shots/s; laser: beam 10 x 2 every 20 ticks;
+// flamethrower: burning target 100/s + burning ground 13/s; artillery: 2000 per shell, 0.3 shots/s;
+// tesla: 120 every 2 s against the first target
 const TURRETS: Turret[] = [
-  { id: 'gun-turret', dps: 14, range: 18, color: '#e9a820', dmgType: 'physical' },
-  { id: 'laser-turret', dps: 24, range: 24, color: '#e04040', dmgType: 'laser' },
-  { id: 'flamethrower', dps: 40, range: 30, color: '#ff5722', dmgType: 'fire' },
-  { id: 'artillery', dps: 500, range: 100, color: '#9c27b0', dmgType: 'physical' },
-  { id: 'tesla-turret', dps: 30, range: 28, color: '#2196f3', dmgType: 'electric' },
+  { id: 'gun-turret', dps: 50, range: 18, color: '#e9a820', dmgType: 'physical' },
+  { id: 'laser-turret', dps: 60, range: 24, color: '#e04040', dmgType: 'laser' },
+  { id: 'flamethrower', dps: 113, range: 30, color: '#ff5722', dmgType: 'fire' },
+  { id: 'artillery', dps: 600, range: 224, color: '#9c27b0', dmgType: 'physical' },
+  { id: 'tesla-turret', dps: 60, range: 30, color: '#2196f3', dmgType: 'electric' },
 ]
-
-interface WallSegment {
-  hp: number
-  maxHp: number
-}
 
 const WALL_HP = 350
 const DRAGON_TEETH_SLOW = 0.5 // 50% speed reduction
@@ -165,6 +164,7 @@ export default function DefenseCalculator() {
               </div>
             ))}
           </div>
+          <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>{t('defense.note')}</p>
         </div>
       </div>
     </div>

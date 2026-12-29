@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { QUALITY_TIERS, QUALITY_COLORS, QUALITY_MULTIPLIERS, QUALITY_MODULES, type ModuleConfig } from './types'
-import { buildTransitionMatrix, expectedIterations, resourceCost } from './markovMath'
+import { buildTransitionMatrix, grind, qualityChance } from './markovMath'
 
 const W = 700
 const H = 320
@@ -14,9 +14,9 @@ export default function QualityMarkov() {
   const [config, setConfig] = useState<ModuleConfig>({ moduleIdx: 2, moduleCount: 4, useRecycler: false })
   const [targetTier, setTargetTier] = useState(4) // Legendary
 
-  const matrix = buildTransitionMatrix(config)
-  const expIter = expectedIterations(config, targetTier)
-  const resCost = resourceCost(config, targetTier)
+  const chance = qualityChance(config.moduleIdx, config.moduleCount)
+  const matrix = buildTransitionMatrix(chance)
+  const { crafts, cost } = grind(config, targetTier)
 
   const nodePositions = QUALITY_TIERS.map((_, i) => ({
     x: PAD + NODE_R + i * ((W - PAD * 2 - NODE_R * 2) / (QUALITY_TIERS.length - 1)),
@@ -35,7 +35,7 @@ export default function QualityMarkov() {
         <div className="control-group">
           <label>{t('quality.count')}:</label>
           <select value={config.moduleCount} onChange={(e) => setConfig({ ...config, moduleCount: Number(e.target.value) })}>
-            {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
+            {[1, 2, 3, 4, 5, 8].map(n => <option key={n} value={n}>{n}</option>)}
           </select>
         </div>
         <div className="control-group">
@@ -114,14 +114,17 @@ export default function QualityMarkov() {
 
       {/* Calculator results */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginTop: 16 }}>
-        <ResultCard label={t('quality.expectedCrafts')} value={isFinite(expIter) ? expIter.toFixed(1) : '∞'} />
-        <ResultCard label={t('quality.resourceCost')} value={isFinite(resCost) ? `${resCost.toFixed(1)}x` : '∞'} />
-        <ResultCard label={t('quality.chancePerCraft')} value={`${Math.min(100, QUALITY_MODULES[config.moduleIdx].qualityChance * config.moduleCount).toFixed(1)}%`} />
+        <ResultCard label={t('quality.expectedCrafts')} value={formatCount(crafts)} />
+        <ResultCard label={t('quality.resourceCost')} value={`${formatCount(cost)}x`} />
+        <ResultCard label={t('quality.chancePerCraft')} value={`${(chance * 100).toFixed(1)}%`} />
         <ResultCard label={t('quality.statMultiplier')} value={`x${QUALITY_MULTIPLIERS[QUALITY_TIERS[targetTier]]}`} />
       </div>
+      <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>{t('quality.note')}</p>
     </div>
   )
 }
+
+const formatCount = (v: number) => (v < 100 ? v.toFixed(1) : Math.round(v).toLocaleString())
 
 function ResultCard({ label, value }: { label: string; value: string }) {
   return (

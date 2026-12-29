@@ -213,7 +213,7 @@ export default function Sidebar({ onClose }: SidebarProps) {
           </button>
         </div>
         <div style={{ marginTop: 8, lineHeight: 1.6 }}>
-          <span style={{ color: 'var(--accent)', fontSize: 11 }}>v0.50</span>
+          <span style={{ color: 'var(--accent)', fontSize: 11 }}>v0.51</span>
           <br />
           <a href="https://github.com/click0/factorio-reverse-diagrams" target="_blank" rel="noopener noreferrer"
             style={{ fontSize: 10, color: 'var(--text-muted)', textDecoration: 'none' }}>

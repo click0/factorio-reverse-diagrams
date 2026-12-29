@@ -8,20 +8,24 @@ interface SpoilableItem {
   result: string // what it spoils into
 }
 
+// Factorio 2.1, normal quality. Source: wube/factorio-data 2.1.28 (spoil_ticks)
 const SPOILABLE_ITEMS: SpoilableItem[] = [
-  { id: 'nutrients', spoilTime: 200, color: '#8bc34a', result: 'spoilage' },
-  { id: 'bioflux', spoilTime: 600, color: '#4caf50', result: 'spoilage' },
-  { id: 'biter-egg', spoilTime: 300, color: '#ff5722', result: 'small-biter' },
-  { id: 'pentapod-egg', spoilTime: 450, color: '#9c27b0', result: 'small-pentapod' },
-  { id: 'yumako-fruit', spoilTime: 120, color: '#ff9800', result: 'spoilage' },
-  { id: 'jelly', spoilTime: 90, color: '#e91e63', result: 'spoilage' },
+  { id: 'nutrients', spoilTime: 300, color: '#8bc34a', result: 'spoilage' },
+  { id: 'bioflux', spoilTime: 7200, color: '#4caf50', result: 'spoilage' },
+  { id: 'yumako-fruit', spoilTime: 3600, color: '#ff9800', result: 'spoilage' },
+  { id: 'yumako-mash', spoilTime: 180, color: '#ffb74d', result: 'spoilage' },
+  { id: 'jelly', spoilTime: 240, color: '#e91e63', result: 'spoilage' },
+  { id: 'ag-science', spoilTime: 3600, color: '#66bb6a', result: 'spoilage' },
+  { id: 'biter-egg', spoilTime: 1800, color: '#ff5722', result: 'big-biter' },
+  { id: 'pentapod-egg', spoilTime: 900, color: '#9c27b0', result: 'big-wriggler' },
 ]
 
+// Speed in tiles per second
 const BELT_SPEEDS = [
-  { id: 'yellow', speed: 15, color: '#e9c73e' },
-  { id: 'red', speed: 30, color: '#e04040' },
-  { id: 'blue', speed: 45, color: '#4080e0' },
-  { id: 'turbo', speed: 90, color: '#40e080' },
+  { id: 'yellow', speed: 1.875, color: '#e9c73e' },
+  { id: 'red', speed: 3.75, color: '#e04040' },
+  { id: 'blue', speed: 5.625, color: '#4080e0' },
+  { id: 'turbo', speed: 7.5, color: '#40e080' },
 ]
 
 const SVG_W = 700
@@ -46,7 +50,7 @@ export default function SpoilageTimeline() {
   const survives = totalTime < item.spoilTime
 
   // Timeline segments
-  const maxTime = item.spoilTime * 1.2
+  const maxTime = Math.max(item.spoilTime, totalTime) * 1.1
   const xScale = (sec: number) => PAD + (sec / maxTime) * (SVG_W - PAD * 2)
 
   // Items on belt visualization
@@ -79,13 +83,13 @@ export default function SpoilageTimeline() {
       <div className="controls-row">
         <div className="control-group">
           <label>{t('spoilage.distance')}:</label>
-          <input type="range" min={10} max={500} step={10} value={distance}
+          <input type="range" min={10} max={3000} step={10} value={distance}
             onChange={(e) => setDistance(Number(e.target.value))} />
           <span style={{ fontSize: 13, color: 'var(--text-secondary)', minWidth: 50 }}>{distance} {t('spoilage.tiles')}</span>
         </div>
         <div className="control-group">
           <label>{t('spoilage.processing')}:</label>
-          <input type="range" min={0} max={120} step={5} value={processingTime}
+          <input type="range" min={0} max={600} step={5} value={processingTime}
             onChange={(e) => setProcessingTime(Number(e.target.value))} />
           <span style={{ fontSize: 13, color: 'var(--text-secondary)', minWidth: 30 }}>{processingTime}s</span>
         </div>
@@ -115,7 +119,7 @@ export default function SpoilageTimeline() {
         {/* Transit bar */}
         <rect x={xScale(0)} y={50} width={xScale(transitTime) - PAD} height={BAR_H} rx={3}
           fill={belt.color + '40'} stroke={belt.color} strokeWidth={1} />
-        <text x={xScale(transitTime / 2)} y={50 + BAR_H / 2 + 4} textAnchor="middle" fill="#ffffffcc" fontSize={9}>
+        <text x={PAD} y={43} fill={belt.color} fontSize={10}>
           {t('spoilage.transit')}: {transitTime.toFixed(1)}s
         </text>
 
@@ -124,7 +128,7 @@ export default function SpoilageTimeline() {
           <>
             <rect x={xScale(transitTime)} y={50} width={xScale(processingTime) - PAD} height={BAR_H} rx={3}
               fill="#4080e030" stroke="#4080e0" strokeWidth={1} />
-            <text x={xScale(transitTime + processingTime / 2)} y={50 + BAR_H / 2 + 4} textAnchor="middle" fill="#ffffffcc" fontSize={9}>
+            <text x={PAD + 130} y={43} fill="#6a9af0" fontSize={10}>
               {t('spoilage.processing')}: {processingTime}s
             </text>
           </>

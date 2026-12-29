@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.51.0] - 2026-12-29
+
+Data updated to Factorio 2.1.28 (source: wube/factorio-data and wiki.factorio.com).
+
+### Added
+- **Circuit 2.0–2.1** — selector combinator: index comparator and sort order, quality select and time modes; signals have a type and a quality
+- **Combinator Sandbox** — else output of the decider combinator
+- **Fluid Wagon, Cargo Wagon, Vehicle Fuel** — quality selector (capacity, slots, locomotive power and train speed grow with quality in 2.1)
+- **Evolution Curve** — unit composition of spitter spawners
+
+### Changed
+- **Space Platform** — rebuilt on the real 2.1 formula: drag depends on weight instead of width; real routes and distances, thruster fill level, top speed, travel time and fuel
+- **Tech Tree** — 27 key technologies with real prerequisites, costs and unlock triggers
+- **Planet Resource Chains** — chains rebuilt from the game's recipes
+- **Electric Network** — one cell is one tile; 2×2 poles, exact supply areas
+
+### Fixed
+- **Recipe Graph** — Rocket Control Unit removed; science packs use their real ingredients; crafting times of low density structure, rocket fuel and solid fuel; advanced oil processing outputs
+- **Belt Simulator** — turbo belt moves 60 items/s, not 90
+- **Spoilage Timeline** — real spoil times; belt speed is in tiles per second (transit used to be 8 times too fast)
+- **Quality** — module chances 1 / 2 / 2.5%, 10% chance of each further upgrade, recycler loop calculated exactly
+- **Beacon Layout** — transmission 1.5/√n per beacon; productivity modules are not allowed in beacons; coverage follows the 9×9 area
+- **Evolution Curve** — the time factor applies per second, not per tick (evolution from time was 60 times too fast); contributions scale with (1 − evolution)²; unit composition from real spawn weights
+- **Mining Productivity** — real research costs: 250, 500, then 1,000 × (level − 2)
+- **Defense Calculator** — turret damage and ranges
+- **New Machines** — pollution of the foundry, EM plant and biochamber; power of the fuel furnaces
+- **Electric Network** — big pole reach 32 tiles; quality adds tiles instead of multiplying
+- **Pollution Diffusion** — steam engines do not pollute; replaced by the oil refinery
+
 ## [0.50.0] - 2026-04-14
 
 ### Added

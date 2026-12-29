@@ -69,9 +69,9 @@ function evaluateEntity(entity: CombinatorEntity, inputs: Signal[]): Signal[] {
       ? (inputs.find(s => s.type === cfg.rightSignal)?.value || 0)
       : cfg.rightConst
     const pass = evalDecider(leftVal, rightVal, cfg.op)
-    if (!pass) return []
-    const outVal = cfg.outputOne ? 1 : (inputs.find(s => s.type === cfg.outputSignal)?.value || leftVal)
-    return [{ type: cfg.outputSignal, value: outVal }]
+    if (!pass) return cfg.elseSignal ? [{ type: cfg.elseSignal, value: 1 }] : []
+    const outVal = cfg.outputOne ? 1 : (inputs.find(s => s.type === cfg.outputSignal)?.value || 0)
+    return outVal === 0 ? [] : [{ type: cfg.outputSignal, value: outVal }]
   }
 
   return []
@@ -89,7 +89,7 @@ export function createInitialState(): CircuitState {
     },
     {
       id: 'decider-1', type: 'decider', x: 460, y: 100,
-      config: { leftSignal: 'C', rightSignal: null, rightConst: 20, op: '>', outputSignal: 'D', outputOne: true } as DeciderConfig,
+      config: { leftSignal: 'C', rightSignal: null, rightConst: 20, op: '>', outputSignal: 'D', outputOne: true, elseSignal: 'E' } as DeciderConfig,
     },
   ]
 

@@ -24,7 +24,7 @@ export function createState(w: number, h: number): PollutionState {
   const cy = Math.floor(h / 2)
   const entities: PlacedEntity[] = [
     { entityIdx: 0, row: cy, col: cx }, // Boiler
-    { entityIdx: 1, row: cy, col: cx + 1 }, // Steam Engine
+    { entityIdx: 1, row: cy, col: cx + 1 }, // Oil Refinery
     { entityIdx: 2, row: cy - 1, col: cx }, // Assembler
     { entityIdx: 3, row: cy + 1, col: cx - 1 }, // Mining Drill
   ]

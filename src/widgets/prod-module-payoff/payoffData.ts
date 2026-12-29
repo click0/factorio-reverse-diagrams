@@ -1,4 +1,4 @@
-// Costs are built up from Factorio 2.0 recipes (wiki.factorio.com) in "raw units":
+// Costs are built up from Factorio 2.1 base game recipes (wiki.factorio.com) in "raw units":
 // an iron or copper plate, coal or stone is 1, and 10 units of a processed oil fluid are 1.
 // Water is free. The fluid rate is a modelling choice, the game defines no exchange rate.
 const FLUID = 0.1

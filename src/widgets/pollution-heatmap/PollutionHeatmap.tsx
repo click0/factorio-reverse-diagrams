@@ -38,7 +38,7 @@ export default function PollutionHeatmap() {
   const maxPLabel = t('pollution.maxPollution')
   const entityNames = [
     t('pollution.ent.boiler'),
-    t('pollution.ent.steamEngine'),
+    t('pollution.ent.refinery'),
     t('pollution.ent.assembler'),
     t('pollution.ent.miningDrill'),
     t('pollution.ent.furnace'),

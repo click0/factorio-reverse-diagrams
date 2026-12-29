@@ -18,8 +18,15 @@ const MODULES: ModuleType[] = [
   { id: 'prod3', speedBonus: -0.15, prodBonus: 0.10, pollutionBonus: 0.7, color: '#801010' },
 ]
 
-const BEACON_DISTRIBUTION = 0.5 // beacons apply 50% of module effect
-const BEACON_RANGE = 3 // tiles
+// Beacons only accept modules without a productivity effect
+const BEACON_MODULES = MODULES.filter(m => m.prodBonus === 0)
+
+// Factorio 2.1, normal quality. Source: wube/factorio-data 2.1.28 (beacon prototype)
+// Each of n beacons on a machine transmits 1.5 / sqrt(n) of its module effects.
+const BEACON_EFFICIENCY = 1.5
+// One cell is a 3x3 building; a beacon covers 9x9 tiles, so it reaches the neighbouring cells
+const BEACON_RANGE = 1
+const MIN_SPEED = 0.2 // a machine never drops below 20% speed
 const GRID_SIZE = 13
 const CELL = 34
 
@@ -35,15 +42,12 @@ export default function BeaconLayout() {
   // Grid: 0 = empty, 1 = machine, 2 = beacon
   const [grid, setGrid] = useState<number[]>(() => {
     const g = new Array(GRID_SIZE * GRID_SIZE).fill(0)
-    // Default: 1 machine in center, 8 beacons around
-    const cx = Math.floor(GRID_SIZE / 2)
+    // Default: a row of machines between two rows of beacons
     const cy = Math.floor(GRID_SIZE / 2)
-    g[cy * GRID_SIZE + cx] = 1
-    for (let dy = -2; dy <= 2; dy += 2) {
-      for (let dx = -2; dx <= 2; dx += 2) {
-        if (dx === 0 && dy === 0) continue
-        g[(cy + dy) * GRID_SIZE + (cx + dx)] = 2
-      }
+    for (let c = 3; c <= 9; c++) g[cy * GRID_SIZE + c] = 1
+    for (let c = 2; c <= 10; c++) {
+      g[(cy - 1) * GRID_SIZE + c] = 2
+      g[(cy + 1) * GRID_SIZE + c] = 2
     }
     return g
   })
@@ -55,7 +59,7 @@ export default function BeaconLayout() {
   const beaconPositions = grid.reduce<number[]>((acc, v, i) => { if (v === 2) acc.push(i); return acc }, [])
 
   const machineMod = MODULES[machineModIdx]
-  const beaconMod = MODULES[beaconModIdx]
+  const beaconMod = BEACON_MODULES[beaconModIdx]
 
   // Count beacons affecting each machine
   const beaconsPerMachine = machinePositions.map(mi => {
@@ -71,12 +75,12 @@ export default function BeaconLayout() {
   const avgBeacons = beaconsPerMachine.length > 0 ? beaconsPerMachine.reduce((a, b) => a + b, 0) / beaconsPerMachine.length : 0
 
   const machineSpeedBonus = machineMod.speedBonus * machineModSlots
-  const beaconSpeedBonus = beaconMod.speedBonus * beaconModSlots * BEACON_DISTRIBUTION * avgBeacons
-  const totalSpeed = 1 + machineSpeedBonus + beaconSpeedBonus
-
-  const machineProdBonus = machineMod.prodBonus * machineModSlots
-  const beaconProdBonus = beaconMod.prodBonus * beaconModSlots * BEACON_DISTRIBUTION * avgBeacons
-  const totalProd = 1 + machineProdBonus + beaconProdBonus
+  const speeds = beaconsPerMachine.map(n => {
+    const transmitted = n > 0 ? n * (BEACON_EFFICIENCY / Math.sqrt(n)) : 0
+    return Math.max(MIN_SPEED, 1 + machineSpeedBonus + beaconMod.speedBonus * beaconModSlots * transmitted)
+  })
+  const totalSpeed = speeds.length > 0 ? speeds.reduce((a, b) => a + b, 0) / speeds.length : Math.max(MIN_SPEED, 1 + machineSpeedBonus)
+  const totalProd = 1 + machineMod.prodBonus * machineModSlots
 
   const effectiveThroughput = totalSpeed * totalProd
 
@@ -182,7 +186,7 @@ export default function BeaconLayout() {
           <label>{t('beacon.beaconModule')}:</label>
           <select value={beaconModIdx} onChange={(e) => setBeaconModIdx(Number(e.target.value))}
             style={{ background: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 4, padding: '4px 8px', fontSize: 13 }}>
-            {MODULES.map((m, i) => <option key={i} value={i}>{t(`beacon.mod.${m.id}`)}</option>)}
+            {BEACON_MODULES.map((m, i) => <option key={i} value={i}>{t(`beacon.mod.${m.id}`)}</option>)}
           </select>
           <label>×</label>
           <select value={beaconModSlots} onChange={(e) => setBeaconModSlots(Number(e.target.value))}
@@ -202,9 +206,10 @@ export default function BeaconLayout() {
             <Stat label={t('beacon.machines')} value={`${machinePositions.length}`} />
             <Stat label={t('beacon.beacons')} value={`${beaconPositions.length}`} />
             <Stat label={t('beacon.avgBeacons')} value={`${avgBeacons.toFixed(1)}`} />
-            <Stat label={t('beacon.speedBonus')} value={`+${((totalSpeed - 1) * 100).toFixed(0)}%`} color="#4080e0" />
+            <Stat label={t('beacon.speedBonus')} value={`${totalSpeed >= 1 ? '+' : ''}${((totalSpeed - 1) * 100).toFixed(0)}%`} color="#4080e0" />
             <Stat label={t('beacon.prodBonus')} value={`+${((totalProd - 1) * 100).toFixed(1)}%`} color="#c04040" />
             <Stat label={t('beacon.effectiveThroughput')} value={`×${effectiveThroughput.toFixed(2)}`} color="var(--accent)" />
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>{t('beacon.note')}</p>
           </div>
         </div>
       </div>
