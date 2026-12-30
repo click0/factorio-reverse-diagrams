@@ -1,4 +1,4 @@
-// Factorio 2.0, normal quality. Source: wiki.factorio.com (Inserters, Inserter capacity bonus)
+// Factorio 2.1, normal quality. Source: wiki.factorio.com (Inserters, Inserter capacity bonus)
 
 export type InserterId = 'burner' | 'basic' | 'longHanded' | 'fast' | 'bulk' | 'stack'
 

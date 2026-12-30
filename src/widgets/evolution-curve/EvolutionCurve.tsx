@@ -1,65 +1,61 @@
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-// Evolution factors (per the wiki formula):
-// evolution += time_factor * (1 - evolution) per tick
-// evolution += pollution_factor * pollution_absorbed * (1 - evolution) per chunk absorbed
-// evolution += destroy_factor per spawner destroyed
+// Factorio 2.1 default map settings. Source: wube/factorio-data 2.1.28 (map-settings, unit-spawner)
+// Every contribution is multiplied by (1 - evolution)^2. That makes u = evolution / (1 - evolution)
+// grow linearly, so the curve has a closed form: evolution = u / (1 + u).
+const TIME_FACTOR = 0.000004 // per second
+const POLLUTION_FACTOR = 0.0000009 // per unit of pollution produced
+const DESTROY_FACTOR = 0.002 // per spawner destroyed
 
-const TIME_FACTOR = 0.000004 // per tick
-const POLLUTION_FACTOR = 0.0000009
-const DESTROY_FACTOR = 0.002
+/** [evolution, weight] points, linear in between, flat outside */
+type SpawnCurve = [number, number][]
 
-// Unit spawn probability by evolution (simplified tiers)
-const UNIT_TIERS = [
-  { id: 'small-biter', color: '#8a6a3a', minEvo: 0, maxEvo: 0.5 },
-  { id: 'medium-biter', color: '#c09030', minEvo: 0.15, maxEvo: 0.7 },
-  { id: 'big-biter', color: '#e04040', minEvo: 0.3, maxEvo: 0.9 },
-  { id: 'behemoth-biter', color: '#9c27b0', minEvo: 0.5, maxEvo: 1.0 },
-  { id: 'small-spitter', color: '#4a8a4a', minEvo: 0.2, maxEvo: 0.6 },
-  { id: 'medium-spitter', color: '#6ab06a', minEvo: 0.35, maxEvo: 0.75 },
-  { id: 'big-spitter', color: '#40c040', minEvo: 0.5, maxEvo: 0.9 },
-  { id: 'behemoth-spitter', color: '#20e0a0', minEvo: 0.65, maxEvo: 1.0 },
+const BITER_SPAWNER: { id: string; color: string; curve: SpawnCurve }[] = [
+  { id: 'small-biter', color: '#8a6a3a', curve: [[0, 0.3], [0.6, 0]] },
+  { id: 'medium-biter', color: '#c09030', curve: [[0.2, 0], [0.6, 0.3], [0.7, 0.1]] },
+  { id: 'big-biter', color: '#e04040', curve: [[0.5, 0], [1, 0.4]] },
+  { id: 'behemoth-biter', color: '#9c27b0', curve: [[0.9, 0], [1, 0.3]] },
 ]
 
+const SPITTER_SPAWNER: typeof BITER_SPAWNER = [
+  { id: 'small-biter', color: '#8a6a3a', curve: [[0, 0.3], [0.35, 0]] },
+  { id: 'small-spitter', color: '#4a8a4a', curve: [[0.25, 0], [0.5, 0.3], [0.7, 0]] },
+  { id: 'medium-spitter', color: '#6ab06a', curve: [[0.4, 0], [0.7, 0.3], [0.9, 0.1]] },
+  { id: 'big-spitter', color: '#40c040', curve: [[0.5, 0], [1, 0.4]] },
+  { id: 'behemoth-spitter', color: '#20e0a0', curve: [[0.9, 0], [1, 0.3]] },
+]
+
+// Evolution at which medium biters, big biters and behemoths start to appear
+const THRESHOLDS = [0.2, 0.5, 0.9]
+
 function simulateEvolution(hours: number, pollutionRate: number, spawnersDestroyed: number) {
-  const points: { hour: number; evo: number }[] = []
-  const tps = 60 // ticks per second
-  const totalTicks = hours * 3600 * tps
-  const step = Math.max(1, Math.floor(totalTicks / 500)) // max 500 data points
-  let evo = 0
-
-  for (let tick = 0; tick <= totalTicks; tick += step) {
-    const hour = tick / (3600 * tps)
-    points.push({ hour, evo })
-
-    // Time contribution over step
-    for (let s = 0; s < step; s++) {
-      evo += TIME_FACTOR * (1 - evo)
-    }
-
-    // Pollution: simplified as continuous rate absorbed per tick
-    const pollPerTick = pollutionRate / (60 * tps)
-    for (let s = 0; s < step; s++) {
-      evo += POLLUTION_FACTOR * pollPerTick * (1 - evo)
-    }
-
-    // Spawner destruction: distribute evenly across time
-    const destroyPerStep = (spawnersDestroyed / totalTicks) * step
-    evo += DESTROY_FACTOR * destroyPerStep
-
-    evo = Math.min(1, evo)
-  }
-
-  return points
+  const steps = 200
+  // Nests are assumed to be destroyed evenly over the whole time
+  const perHour = TIME_FACTOR * 3600
+    + POLLUTION_FACTOR * pollutionRate * 60
+    + (DESTROY_FACTOR * spawnersDestroyed) / hours
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const hour = (i / steps) * hours
+    const u = perHour * hour
+    return { hour, evo: u / (1 + u) }
+  })
 }
 
-function getUnitComposition(evo: number): { id: string; color: string; weight: number }[] {
-  const biters = UNIT_TIERS.filter(u => u.id.includes('biter'))
-  const active = biters.filter(u => evo >= u.minEvo && evo <= u.maxEvo)
-  if (active.length === 0) return [{ ...biters[0], weight: 1 }]
-  const total = active.length
-  return active.map(u => ({ ...u, weight: 1 / total }))
+function weightAt(curve: SpawnCurve, evo: number): number {
+  if (evo <= curve[0][0]) return curve[0][1]
+  for (let i = 1; i < curve.length; i++) {
+    const [x0, y0] = curve[i - 1]
+    const [x1, y1] = curve[i]
+    if (evo <= x1) return y0 + ((y1 - y0) * (evo - x0)) / (x1 - x0)
+  }
+  return curve[curve.length - 1][1]
+}
+
+function getUnitComposition(spawner: typeof BITER_SPAWNER, evo: number) {
+  const weights = spawner.map(u => ({ ...u, weight: weightAt(u.curve, evo) }))
+  const total = weights.reduce((sum, u) => sum + u.weight, 0)
+  return weights.filter(u => u.weight > 0).map(u => ({ ...u, weight: u.weight / total }))
 }
 
 const CHART_W = 680
@@ -74,7 +70,10 @@ export default function EvolutionCurve() {
 
   const data = useMemo(() => simulateEvolution(hours, pollutionRate, spawnersDestroyed), [hours, pollutionRate, spawnersDestroyed])
   const finalEvo = data.length > 0 ? data[data.length - 1].evo : 0
-  const composition = useMemo(() => getUnitComposition(finalEvo), [finalEvo])
+  const spawners = [
+    { id: 'biterSpawner', units: getUnitComposition(BITER_SPAWNER, finalEvo) },
+    { id: 'spitterSpawner', units: getUnitComposition(SPITTER_SPAWNER, finalEvo) },
+  ]
 
   const xScale = (h: number) => CHART_PAD + (h / hours) * (CHART_W - CHART_PAD * 2)
   const yScale = (e: number) => CHART_H - CHART_PAD - e * (CHART_H - CHART_PAD * 2)
@@ -117,7 +116,7 @@ export default function EvolutionCurve() {
           fill="none" stroke="#f44336" strokeWidth={2} />
 
         {/* Threshold lines for unit tiers */}
-        {[0.15, 0.3, 0.5, 0.65].map(e => (
+        {THRESHOLDS.map(e => (
           <line key={e} x1={CHART_PAD} y1={yScale(e)} x2={CHART_W - CHART_PAD} y2={yScale(e)}
             stroke="#ffffff15" strokeDasharray="3,3" />
         ))}
@@ -137,13 +136,22 @@ export default function EvolutionCurve() {
 
       {/* Unit composition bar */}
       <h4 style={{ color: '#f44336', marginTop: 16, fontSize: 14 }}>{t('evolution.unitComposition')} ({(finalEvo * 100).toFixed(0)}%)</h4>
-      <div style={{ display: 'flex', height: 28, borderRadius: 4, overflow: 'hidden', marginTop: 6 }}>
-        {composition.map((u, i) => (
-          <div key={i} style={{ flex: u.weight, background: u.color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <span style={{ fontSize: 9, color: '#0d1117', fontWeight: 700 }}>{t(`evolution.unit.${u.id}`)}</span>
+      {spawners.map(sp => (
+        <div key={sp.id} style={{ marginTop: 8 }}>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{t(`evolution.${sp.id}`)}</div>
+          <div style={{ display: 'flex', height: 28, borderRadius: 4, overflow: 'hidden', marginTop: 4 }}>
+            {sp.units.map(u => (
+              <div key={u.id} title={`${t(`evolution.unit.${u.id}`)}: ${(u.weight * 100).toFixed(0)}%`}
+                style={{ flex: `${u.weight} 1 0`, minWidth: 0, overflow: 'hidden', background: u.color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ fontSize: 9, color: '#0d1117', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  {t(`evolution.unit.${u.id}`)} {(u.weight * 100).toFixed(0)}%
+                </span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </div>
+      ))}
+      <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>{t('evolution.note')}</p>
     </div>
   )
 }

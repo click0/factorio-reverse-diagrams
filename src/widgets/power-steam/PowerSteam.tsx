@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { solarSetup } from '../../data/solar'
 
-// Factorio 2.0 steam power constants
+// Factorio 2.1 steam power constants
 const BOILER_WATER_RATE = 6 // water/s consumed per boiler; 1 water expands to 10 steam
 const BOILER_STEAM_RATE = 60 // steam/s produced per boiler
 const STEAM_ENGINE_OUTPUT_KW = 900 // kW per steam engine, using 30 steam/s

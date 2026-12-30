@@ -13,9 +13,9 @@ interface RobotCell {
   chargeRange: boolean
 }
 
-const ROBOPORT_LOGISTICS_RANGE = 5 // tiles radius for logistics
-const ROBOPORT_CONSTRUCTION_RANGE = 8 // tiles radius for construction
-const CHARGE_RANGE = 2 // tiles around roboport for charging pads
+// One cell is 5x5 tiles: the real logistics area is 50x50 (radius 25)
+const ROBOPORT_LOGISTICS_RANGE = 5
+const CHARGE_RANGE = 2 // enlarged for readability
 
 function createGrid(): RobotCell[] {
   const grid: RobotCell[] = Array.from({ length: GRID * GRID }, () => ({

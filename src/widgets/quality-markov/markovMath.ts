@@ -1,98 +1,75 @@
 import { type ModuleConfig, QUALITY_MODULES, QUALITY_TIERS } from './types'
 
+/** After a successful roll the product has this chance to climb one more tier, repeatedly */
+const CHAIN_CHANCE = 0.1
+/** A recycler returns a quarter of the ingredients */
+const RECYCLER_RETURN = 0.25
+const RECYCLER_SLOTS = 4
+
+export function qualityChance(moduleIdx: number, moduleCount: number): number {
+  return Math.min(1, (QUALITY_MODULES[moduleIdx].qualityChance * moduleCount) / 100)
+}
+
 /**
- * Build the 5x5 transition matrix for the quality Markov chain.
- * - From state i, probability `p` of going to state i+1 (quality upgrade)
- * - From state i, probability `1-p` of staying at state i (failed upgrade)
- * - Legendary (state 4) is absorbing
- * - With recycler: failed items get recycled (25% return) and re-enter at same quality
+ * matrix[i][j] = probability that tier-i ingredients give a tier-j product.
+ * The first upgrade succeeds with `chance`, every further one with 10%.
  */
-export function buildTransitionMatrix(config: ModuleConfig): number[][] {
-  const mod = QUALITY_MODULES[config.moduleIdx]
-  const totalChance = Math.min(100, mod.qualityChance * config.moduleCount) / 100
+export function buildTransitionMatrix(chance: number): number[][] {
+  const n = QUALITY_TIERS.length
+  return Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (_, j) => {
+      if (j < i) return 0
+      if (i === n - 1) return 1
+      if (j === i) return 1 - chance
+      const reached = chance * Math.pow(CHAIN_CHANCE, j - i - 1)
+      return j === n - 1 ? reached : reached * (1 - CHAIN_CHANCE)
+    })
+  )
+}
+
+export interface GrindResult {
+  /** Crafts per product of the target tier or better */
+  crafts: number
+  /** Normal ingredient sets spent per product of the target tier or better */
+  cost: number
+}
+
+/**
+ * Start from Normal ingredients. Without a recycler, products below the target are discarded.
+ * With one, they are recycled (the recycler holds four of the same quality modules) and
+ * the returned ingredients are crafted again at whatever tier they came back.
+ */
+export function grind(config: ModuleConfig, target: number): GrindResult {
+  const craft = buildTransitionMatrix(qualityChance(config.moduleIdx, config.moduleCount))
+  const recycle = buildTransitionMatrix(qualityChance(config.moduleIdx, RECYCLER_SLOTS))
   const n = QUALITY_TIERS.length
 
-  // matrix[i][j] = probability of going from state i to state j
-  const matrix: number[][] = Array.from({ length: n }, () => new Array(n).fill(0))
+  // Per ingredient set of each tier: expected target products and expected crafts.
+  // Ingredients of the target tier always give a target product.
+  const products = new Array<number>(n).fill(1)
+  const crafts = new Array<number>(n).fill(1)
 
-  for (let i = 0; i < n; i++) {
-    if (i === n - 1) {
-      // Legendary is absorbing
-      matrix[i][i] = 1
-    } else {
-      // Probability of upgrade distributes across higher tiers
-      // Simplified: all upgrade chance goes to next tier
-      matrix[i][i + 1] = totalChance
-      matrix[i][i] = 1 - totalChance
+  for (let i = target - 1; i >= 0; i--) {
+    let direct = 0
+    for (let j = target; j < n; j++) direct += craft[i][j]
+
+    // back[k] = ingredient sets of tier k returned by recycling the failed products
+    const back = new Array<number>(n).fill(0)
+    if (config.useRecycler) {
+      for (let j = i; j < target; j++) {
+        for (let k = j; k < n; k++) back[k] += craft[i][j] * RECYCLER_RETURN * recycle[j][k]
+      }
     }
+
+    let p = direct
+    let c = 1
+    for (let k = i + 1; k < n; k++) {
+      p += back[k] * products[k]
+      c += back[k] * crafts[k]
+    }
+    products[i] = p / (1 - back[i])
+    crafts[i] = c / (1 - back[i])
   }
 
-  return matrix
-}
-
-/**
- * Calculate expected number of crafts to reach target quality from Normal.
- * Uses absorbing Markov chain: E[steps] = (I - Q)^(-1) * 1
- * For our simple chain this reduces to a geometric series.
- */
-export function expectedIterations(config: ModuleConfig, targetTierIdx: number): number {
-  const mod = QUALITY_MODULES[config.moduleIdx]
-  const p = Math.min(1, (mod.qualityChance * config.moduleCount) / 100)
-
-  if (p === 0) return Infinity
-
-  // For a chain Normal -> Uncommon -> ... -> target,
-  // each step has probability p of advancing.
-  // Expected steps per transition = 1/p
-  // Total expected = targetTierIdx * (1/p)
-  // With recycler: each failed craft returns 25% materials, effectively
-  // reducing cost per attempt but not changing expected craft count
-  return targetTierIdx / p
-}
-
-/**
- * Calculate total raw resources needed per successful target-quality item.
- * Without recycler: expectedIterations * ingredientCost
- * With recycler: reduced by recycler recovery (25% return per fail)
- */
-export function resourceCost(config: ModuleConfig, targetTierIdx: number): number {
-  const iters = expectedIterations(config, targetTierIdx)
-  if (!isFinite(iters)) return Infinity
-
-  if (config.useRecycler) {
-    // Each failed craft returns 25% of ingredients
-    // Net cost per attempt = 1 - 0.25 = 0.75 of one craft
-    // But only fails cost; successes cost 1
-    const p = Math.min(1, (QUALITY_MODULES[config.moduleIdx].qualityChance * config.moduleCount) / 100)
-    const failRate = 1 - p
-    const avgCostPerCraft = p * 1 + failRate * 0.75
-    return iters * avgCostPerCraft
-  }
-
-  return iters
-}
-
-/**
- * Steady-state probability distribution during grinding.
- * Shows what fraction of time is spent at each quality tier.
- */
-export function steadyStateDistribution(config: ModuleConfig): number[] {
-  const mod = QUALITY_MODULES[config.moduleIdx]
-  const p = Math.min(1, (mod.qualityChance * config.moduleCount) / 100)
-  const n = QUALITY_TIERS.length
-
-  // For a simple absorbing chain, the distribution during grinding
-  // is geometric: P(at tier i) proportional to (1-p)^i
-  const dist: number[] = []
-  let sum = 0
-  for (let i = 0; i < n - 1; i++) {
-    const val = Math.pow(1 - p, i)
-    dist.push(val)
-    sum += val
-  }
-  dist.push(0) // Legendary exits the chain
-  // Normalize
-  for (let i = 0; i < dist.length; i++) dist[i] /= sum
-
-  return dist
+  return { crafts: crafts[0] / products[0], cost: 1 / products[0] }
 }

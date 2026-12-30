@@ -20,13 +20,13 @@ export const QUALITY_MULTIPLIERS: Record<QualityTier, number> = {
 
 export interface QualityModule {
   name: string
-  qualityChance: number // per module, percentage
+  qualityChance: number // per normal-quality module, percentage
 }
 
 export const QUALITY_MODULES: QualityModule[] = [
-  { name: 'Quality Module 1', qualityChance: 2.5 },
-  { name: 'Quality Module 2', qualityChance: 5.0 },
-  { name: 'Quality Module 3', qualityChance: 10.0 },
+  { name: 'Quality Module 1', qualityChance: 1 },
+  { name: 'Quality Module 2', qualityChance: 2 },
+  { name: 'Quality Module 3', qualityChance: 2.5 },
 ]
 
 export interface ModuleConfig {

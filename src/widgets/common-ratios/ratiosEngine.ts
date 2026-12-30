@@ -1,4 +1,4 @@
-// Factorio 2.0 recipes, normal quality. Source: wiki.factorio.com
+// Factorio 2.1 recipes, normal quality. Source: wiki.factorio.com
 
 export interface Tier {
   id: 'asm1' | 'asm2' | 'asm3' | 'em'

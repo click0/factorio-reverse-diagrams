@@ -10,7 +10,7 @@ Inspired by [Chaim Gingold's SimCity Reverse Diagrams (2016)](assets/reference/S
 
 ## What Is This?
 
-A comprehensive reverse-engineering documentation of **Factorio's simulation** (base 2.0 + Space Age expansion), presented as:
+A comprehensive reverse-engineering documentation of **Factorio's simulation** (base 2.1 + Space Age expansion), presented as:
 
 - **Interactive web chapters** — prose explanations with embedded live simulations
 - **Embeddable widgets** — standalone interactive diagrams for forums, Reddit, wikis
@@ -19,7 +19,7 @@ A comprehensive reverse-engineering documentation of **Factorio's simulation** (
 
 Available in **English** and **Ukrainian**.
 
-## Status: 44 Interactive Diagrams (v0.50)
+## Status: 44 Interactive Diagrams (v0.51)
 
 All planned interactive diagrams are implemented across 11 thematic sections — from simulation core and belt mechanics to Space Age quality grind and cheat-sheet-style calculators.
 
@@ -109,7 +109,7 @@ https://click0.github.io/factorio-reverse-diagrams/#/embed/{widget-id}
 | Widget ID | Description |
 |-----------|-------------|
 | `combinator-sandbox` | Interactive circuit network simulator |
-| `circuit-2` | Circuit 2.0 (selector, display panel) |
+| `circuit-2` | Circuit 2.0–2.1 (selector with 2.1 modes, display panel) |
 
 #### Map Generation
 | Widget ID | Description |

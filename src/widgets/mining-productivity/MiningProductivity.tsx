@@ -1,23 +1,18 @@
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-// Mining productivity infinite research:
-// Each level costs more, but gives +10% mining productivity (cumulative)
-// Cost formula: base_cost * (level ^ cost_multiplier)
-const BASE_COST = 250 // science packs per level
-const COST_MULTIPLIER = 2.5
-const PROD_PER_LEVEL = 0.1 // +10% per level
+// Mining productivity, Factorio 2.1. Source: wube/factorio-data (technology prototypes)
+// Levels 1 and 2 cost 250 and 500 packs, level L from 3 on costs 1000 * (L - 2).
+// Every level adds +10% to the output.
+const PROD_PER_LEVEL = 0.1
 
-// Mining drill base: 0.5 items/s for iron ore (mining speed 0.5, hardness removed in 2.0)
-const BASE_MINING_SPEED = 0.5
-
-// Electric mining drill stats
-const DRILL_SPEED = 0.5 // base mining speed
-const MODULE_SLOTS = 3
+// Electric mining drill
+const DRILL_SPEED = 0.5
 
 function researchCost(level: number): number {
   if (level <= 0) return 0
-  return Math.ceil(BASE_COST * Math.pow(level, COST_MULTIPLIER))
+  if (level <= 2) return 250 * level
+  return 1000 * (level - 2)
 }
 
 function cumulativeCost(levels: number): number {

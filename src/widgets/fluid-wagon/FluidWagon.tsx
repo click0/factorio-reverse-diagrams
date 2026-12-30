@@ -1,8 +1,10 @@
 import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { QUALITIES, qualityBonus } from '../../data/quality'
+import QualityButtons from '../../components/QualityButtons'
 
-// Factorio 2.0, normal quality. Source: wiki.factorio.com (Fluid wagon, Pump, Fluid system)
-const WAGON_CAPACITY = 50000 // units per fluid wagon
+// Factorio 2.1, normal quality. Source: wiki.factorio.com (Fluid wagon, Pump, Fluid system)
+const BASE_CAPACITY = 50000 // units per fluid wagon, grows with quality since 2.1
 const PUMP_THROUGHPUT = 1200 // units/s per pump
 const MAX_PUMPS = 3 // connections per wagon
 
@@ -17,17 +19,17 @@ function getPipeThroughput(distance: number): number {
   return distance <= PIPELINE_EXTENT ? PIPE_CONNECTION_LIMIT : PUMP_THROUGHPUT
 }
 
-function getFillTime(pumps: number): number {
-  return WAGON_CAPACITY / (pumps * PUMP_THROUGHPUT)
+function getFillTime(pumps: number, capacity: number): number {
+  return capacity / (pumps * PUMP_THROUGHPUT)
 }
 
 /** One train: fill, travel, unload, return */
-function getWagonThroughput(pumps: number, wagons: number, distance: number): number {
-  const cycle = 2 * getFillTime(pumps) + (2 * distance) / TRAIN_SPEED
-  return (wagons * WAGON_CAPACITY) / cycle
+function getWagonThroughput(pumps: number, wagons: number, distance: number, capacity: number): number {
+  const cycle = 2 * getFillTime(pumps, capacity) + (2 * distance) / TRAIN_SPEED
+  return (wagons * capacity) / cycle
 }
 
-// In 2.0 every fluid flows at the same rate, so the choice only changes the picture
+// Since 2.0 every fluid flows at the same rate, so the choice only changes the picture
 const FLUIDS = [
   { id: 'crudeOil', color: '#4a4a52' },
   { id: 'water', color: '#1f6fc4' },
@@ -45,14 +47,17 @@ export default function FluidWagon() {
   const [pumps, setPumps] = useState(2)
   const [wagons, setWagons] = useState(2)
   const [pipeDistance, setPipeDistance] = useState(500)
+  const [qualityIdx, setQualityIdx] = useState(0)
 
-  const fillTime = useMemo(() => getFillTime(pumps), [pumps])
+  const capacity = Math.round(BASE_CAPACITY * qualityBonus(QUALITIES[qualityIdx]))
+
+  const fillTime = useMemo(() => getFillTime(pumps, capacity), [pumps, capacity])
   const throughputPerWagon = useMemo(() => pumps * PUMP_THROUGHPUT, [pumps])
-  const totalCapacity = useMemo(() => wagons * WAGON_CAPACITY, [wagons])
+  const totalCapacity = useMemo(() => wagons * capacity, [wagons, capacity])
 
   const wagonThroughput = useMemo(
-    () => getWagonThroughput(pumps, wagons, pipeDistance),
-    [pumps, wagons, pipeDistance]
+    () => getWagonThroughput(pumps, wagons, pipeDistance, capacity),
+    [pumps, wagons, pipeDistance, capacity]
   )
   const pipeThroughput = useMemo(() => getPipeThroughput(pipeDistance), [pipeDistance])
 
@@ -127,6 +132,10 @@ export default function FluidWagon() {
         </div>
       </div>
 
+      <div className="controls-row">
+        <QualityButtons label={t('fluidWagon.quality')} value={qualityIdx} onChange={setQualityIdx} />
+      </div>
+
       {/* SVG wagon diagram */}
       <svg
         viewBox={`0 0 ${SVG_W} ${SVG_H}`}
@@ -152,7 +161,7 @@ export default function FluidWagon() {
           fontSize={12}
           fontFamily="monospace"
         >
-          {WAGON_CAPACITY.toLocaleString()} u
+          {capacity.toLocaleString()} u
         </text>
         <text x={wagonX + wagonW / 2} y={wagonY + wagonH / 2 - 4} textAnchor="middle" fill="#fff" fontSize={13} fontWeight={700}>
           {t(`fluidWagon.${FLUIDS[fluidIdx].id}`)}
@@ -277,7 +286,7 @@ export default function FluidWagon() {
         >
           {wagonWins ? t('fluidWagon.wagonWins') : t('fluidWagon.pipeWins')}
         </div>
-        <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>{t('fluidWagon.note')}</p>
+        <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>{t('fluidWagon.note')} {t('fluidWagon.pumpNote')}</p>
       </div>
 
       {/* Stats grid */}

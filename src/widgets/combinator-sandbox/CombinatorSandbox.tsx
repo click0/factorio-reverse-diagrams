@@ -51,7 +51,7 @@ export default function CombinatorSandbox() {
     } else if (type === 'arithmetic') {
       config = { leftSignal: 'A', rightSignal: null, rightConst: 1, op: '+', outputSignal: 'B' } as ArithConfig
     } else {
-      config = { leftSignal: 'A', rightSignal: null, rightConst: 0, op: '>', outputSignal: 'A', outputOne: true } as DeciderConfig
+      config = { leftSignal: 'A', rightSignal: null, rightConst: 0, op: '>', outputSignal: 'A', outputOne: true, elseSignal: null } as DeciderConfig
     }
 
     const entity: CombinatorEntity = { id, type, x, y, config }
@@ -139,6 +139,7 @@ export default function CombinatorSandbox() {
 
           return (
             <g key={ent.id} onClick={() => handleEntityClick(ent.id)} style={{ cursor: 'pointer' }}>
+              <rect x={ent.x} y={ent.y} width={ENT_W} height={ENT_H} rx={4} fill="#0d1117" />
               <rect x={ent.x} y={ent.y} width={ENT_W} height={ENT_H} rx={4}
                 fill={isSel ? color + '40' : color + '18'}
                 stroke={isSel ? '#ffffff' : color} strokeWidth={isSel ? 2 : 1} />
@@ -220,7 +221,7 @@ function getConfigSummary(ent: CombinatorEntity): string {
   }
   const cfg = ent.config as DeciderConfig
   const right = cfg.rightSignal || cfg.rightConst
-  return `${cfg.leftSignal} ${cfg.op} ${right} → ${cfg.outputSignal}`
+  return `${cfg.leftSignal} ${cfg.op} ${right} → ${cfg.outputSignal}${cfg.elseSignal ? ` / ${cfg.elseSignal}` : ''}`
 }
 
 function updateConfig(entityId: string, config: ConstantConfig | ArithConfig | DeciderConfig, setState: React.Dispatch<React.SetStateAction<CircuitState>>) {
@@ -286,6 +287,13 @@ function DeciderEditor({ entity, onChange, t }: { entity: CombinatorEntity; onCh
       <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
         <input type="checkbox" checked={cfg.outputOne} onChange={(e) => onChange({ ...cfg, outputOne: e.target.checked })} />
         {' '}=1
+      </label>
+      <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+        {t('circuit.else')}{' '}
+        <select value={cfg.elseSignal ?? ''} onChange={(e) => onChange({ ...cfg, elseSignal: (e.target.value || null) as DeciderConfig['elseSignal'] })} style={selectStyle}>
+          <option value="">—</option>
+          {SIGNAL_TYPES.map(s => <option key={s} value={s}>{s}</option>)}
+        </select>
       </label>
     </div>
   )

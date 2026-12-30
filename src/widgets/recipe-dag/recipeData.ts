@@ -19,7 +19,6 @@ export const ITEMS: RecipeItem[] = [
   { id: 'stone', name: 'Stone', category: 'raw' },
   { id: 'crude-oil', name: 'Crude Oil', category: 'raw' },
   { id: 'water', name: 'Water', category: 'raw' },
-  { id: 'uranium-ore', name: 'Uranium Ore', category: 'raw' },
 
   // Smelted
   { id: 'iron-plate', name: 'Iron Plate', category: 'smelt' },
@@ -54,6 +53,14 @@ export const ITEMS: RecipeItem[] = [
   { id: 'battery', name: 'Battery', category: 'intermediate' },
   { id: 'flying-robot-frame', name: 'Flying Robot Frame', category: 'intermediate' },
   { id: 'electric-furnace', name: 'Electric Furnace', category: 'product' },
+  { id: 'productivity-module', name: 'Productivity Module', category: 'product' },
+  { id: 'rail', name: 'Rail', category: 'product' },
+  { id: 'inserter', name: 'Inserter', category: 'product' },
+  { id: 'transport-belt', name: 'Transport Belt', category: 'product' },
+  { id: 'firearm-magazine', name: 'Firearm Magazine', category: 'product' },
+  { id: 'piercing-rounds', name: 'Piercing Rounds Magazine', category: 'product' },
+  { id: 'grenade', name: 'Grenade', category: 'product' },
+  { id: 'stone-wall', name: 'Wall', category: 'product' },
 
   // Products / Science packs
   { id: 'automation-science', name: 'Automation Science', category: 'science' },
@@ -64,13 +71,13 @@ export const ITEMS: RecipeItem[] = [
   { id: 'utility-science', name: 'Utility Science', category: 'science' },
 
   // Rocket
-  { id: 'speed-module', name: 'Speed Module', category: 'product' },
   { id: 'low-density-structure', name: 'Low Density Structure', category: 'rocket' },
   { id: 'rocket-fuel', name: 'Rocket Fuel', category: 'rocket' },
-  { id: 'rocket-control-unit', name: 'Rocket Control Unit', category: 'rocket' },
   { id: 'rocket-part', name: 'Rocket Part', category: 'rocket' },
 ]
 
+// Factorio 2.1, base game (Space Age needs only 1 of each part per rocket part).
+// Source: wube/factorio-data 2.1.28
 export const RECIPES: Recipe[] = [
   // Smelting
   { output: 'iron-plate', inputs: [{ id: 'iron-ore', amount: 1 }], outputAmount: 1, time: 3.2 },
@@ -78,15 +85,15 @@ export const RECIPES: Recipe[] = [
   { output: 'steel-plate', inputs: [{ id: 'iron-plate', amount: 5 }], outputAmount: 1, time: 16 },
   { output: 'stone-brick', inputs: [{ id: 'stone', amount: 2 }], outputAmount: 1, time: 3.2 },
 
-  // Oil processing (simplified)
-  { output: 'petroleum-gas', inputs: [{ id: 'crude-oil', amount: 100 }], outputAmount: 45, time: 5 },
-  { output: 'light-oil', inputs: [{ id: 'crude-oil', amount: 100 }], outputAmount: 30, time: 5 },
-  { output: 'heavy-oil', inputs: [{ id: 'crude-oil', amount: 100 }], outputAmount: 25, time: 5 },
+  // Advanced oil processing: one recipe with three outputs
+  { output: 'petroleum-gas', inputs: [{ id: 'crude-oil', amount: 100 }, { id: 'water', amount: 50 }], outputAmount: 55, time: 5 },
+  { output: 'light-oil', inputs: [{ id: 'crude-oil', amount: 100 }, { id: 'water', amount: 50 }], outputAmount: 45, time: 5 },
+  { output: 'heavy-oil', inputs: [{ id: 'crude-oil', amount: 100 }, { id: 'water', amount: 50 }], outputAmount: 25, time: 5 },
   { output: 'sulfur', inputs: [{ id: 'water', amount: 30 }, { id: 'petroleum-gas', amount: 30 }], outputAmount: 2, time: 1 },
   { output: 'plastic-bar', inputs: [{ id: 'petroleum-gas', amount: 20 }, { id: 'coal', amount: 1 }], outputAmount: 2, time: 1 },
   { output: 'sulfuric-acid', inputs: [{ id: 'sulfur', amount: 5 }, { id: 'iron-plate', amount: 1 }, { id: 'water', amount: 100 }], outputAmount: 50, time: 1 },
   { output: 'lubricant', inputs: [{ id: 'heavy-oil', amount: 10 }], outputAmount: 10, time: 1 },
-  { output: 'solid-fuel', inputs: [{ id: 'light-oil', amount: 10 }], outputAmount: 1, time: 2 },
+  { output: 'solid-fuel', inputs: [{ id: 'light-oil', amount: 10 }], outputAmount: 1, time: 1 },
 
   // Basic intermediates
   { output: 'iron-gear', inputs: [{ id: 'iron-plate', amount: 2 }], outputAmount: 1, time: 0.5 },
@@ -105,22 +112,29 @@ export const RECIPES: Recipe[] = [
   { output: 'battery', inputs: [{ id: 'sulfuric-acid', amount: 20 }, { id: 'iron-plate', amount: 1 }, { id: 'copper-plate', amount: 1 }], outputAmount: 1, time: 4 },
   { output: 'flying-robot-frame', inputs: [{ id: 'electric-engine', amount: 1 }, { id: 'battery', amount: 2 }, { id: 'steel-plate', amount: 1 }, { id: 'green-circuit', amount: 3 }], outputAmount: 1, time: 20 },
 
-  // Modules
-  { output: 'speed-module', inputs: [{ id: 'red-circuit', amount: 5 }, { id: 'green-circuit', amount: 5 }], outputAmount: 1, time: 15 },
+  // Products used by science packs
+  { output: 'productivity-module', inputs: [{ id: 'red-circuit', amount: 5 }, { id: 'green-circuit', amount: 5 }], outputAmount: 1, time: 15 },
+  { output: 'electric-furnace', inputs: [{ id: 'steel-plate', amount: 10 }, { id: 'red-circuit', amount: 5 }, { id: 'stone-brick', amount: 10 }], outputAmount: 1, time: 5 },
+  { output: 'rail', inputs: [{ id: 'stone', amount: 1 }, { id: 'steel-plate', amount: 1 }, { id: 'iron-stick', amount: 1 }], outputAmount: 2, time: 0.5 },
+  { output: 'inserter', inputs: [{ id: 'green-circuit', amount: 1 }, { id: 'iron-gear', amount: 1 }, { id: 'iron-plate', amount: 1 }], outputAmount: 1, time: 0.5 },
+  { output: 'transport-belt', inputs: [{ id: 'iron-plate', amount: 1 }, { id: 'iron-gear', amount: 1 }], outputAmount: 2, time: 0.5 },
+  { output: 'firearm-magazine', inputs: [{ id: 'iron-plate', amount: 4 }], outputAmount: 1, time: 1 },
+  { output: 'piercing-rounds', inputs: [{ id: 'firearm-magazine', amount: 2 }, { id: 'steel-plate', amount: 1 }, { id: 'copper-plate', amount: 2 }], outputAmount: 2, time: 6 },
+  { output: 'grenade', inputs: [{ id: 'iron-plate', amount: 5 }, { id: 'coal', amount: 10 }], outputAmount: 1, time: 8 },
+  { output: 'stone-wall', inputs: [{ id: 'stone-brick', amount: 5 }], outputAmount: 1, time: 0.5 },
 
   // Science packs
   { output: 'automation-science', inputs: [{ id: 'copper-plate', amount: 1 }, { id: 'iron-gear', amount: 1 }], outputAmount: 1, time: 5 },
-  { output: 'logistic-science', inputs: [{ id: 'green-circuit', amount: 1 }, { id: 'iron-gear', amount: 1 }], outputAmount: 1, time: 6 },
-  { output: 'military-science', inputs: [{ id: 'iron-gear', amount: 3 }, { id: 'copper-plate', amount: 3 }, { id: 'steel-plate', amount: 2 }], outputAmount: 2, time: 10 },
+  { output: 'logistic-science', inputs: [{ id: 'inserter', amount: 1 }, { id: 'transport-belt', amount: 1 }], outputAmount: 1, time: 6 },
+  { output: 'military-science', inputs: [{ id: 'piercing-rounds', amount: 1 }, { id: 'grenade', amount: 1 }, { id: 'stone-wall', amount: 2 }], outputAmount: 2, time: 10 },
   { output: 'chemical-science', inputs: [{ id: 'sulfur', amount: 1 }, { id: 'red-circuit', amount: 3 }, { id: 'engine-unit', amount: 2 }], outputAmount: 2, time: 24 },
-  { output: 'production-science', inputs: [{ id: 'red-circuit', amount: 1 }, { id: 'steel-plate', amount: 2 }, { id: 'stone-brick', amount: 5 }], outputAmount: 3, time: 21 },
+  { output: 'production-science', inputs: [{ id: 'electric-furnace', amount: 1 }, { id: 'productivity-module', amount: 1 }, { id: 'rail', amount: 30 }], outputAmount: 3, time: 21 },
   { output: 'utility-science', inputs: [{ id: 'blue-circuit', amount: 2 }, { id: 'flying-robot-frame', amount: 1 }, { id: 'low-density-structure', amount: 3 }], outputAmount: 3, time: 21 },
 
   // Rocket
-  { output: 'low-density-structure', inputs: [{ id: 'steel-plate', amount: 2 }, { id: 'copper-plate', amount: 20 }, { id: 'plastic-bar', amount: 5 }], outputAmount: 1, time: 20 },
-  { output: 'rocket-fuel', inputs: [{ id: 'solid-fuel', amount: 10 }, { id: 'light-oil', amount: 10 }], outputAmount: 1, time: 30 },
-  { output: 'rocket-control-unit', inputs: [{ id: 'blue-circuit', amount: 1 }, { id: 'speed-module', amount: 1 }], outputAmount: 1, time: 30 },
-  { output: 'rocket-part', inputs: [{ id: 'low-density-structure', amount: 10 }, { id: 'rocket-fuel', amount: 10 }, { id: 'rocket-control-unit', amount: 10 }], outputAmount: 1, time: 3 },
+  { output: 'low-density-structure', inputs: [{ id: 'steel-plate', amount: 2 }, { id: 'copper-plate', amount: 20 }, { id: 'plastic-bar', amount: 5 }], outputAmount: 1, time: 15 },
+  { output: 'rocket-fuel', inputs: [{ id: 'solid-fuel', amount: 10 }, { id: 'light-oil', amount: 10 }], outputAmount: 1, time: 15 },
+  { output: 'rocket-part', inputs: [{ id: 'low-density-structure', amount: 10 }, { id: 'rocket-fuel', amount: 10 }, { id: 'blue-circuit', amount: 10 }], outputAmount: 1, time: 3 },
 ]
 
 export const CATEGORY_COLORS: Record<string, string> = {

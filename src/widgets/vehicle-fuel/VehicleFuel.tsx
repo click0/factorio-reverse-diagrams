@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { QUALITIES } from '../../data/quality'
+import QualityButtons from '../../components/QualityButtons'
 
 interface FuelType {
   id: string
@@ -19,7 +21,7 @@ interface Vehicle {
   electric: boolean
 }
 
-// Factorio 2.0, normal quality. Source: wiki.factorio.com
+// Factorio 2.1, normal quality. Source: wiki.factorio.com
 // The +5% / +15% top speed bonus of the fuels applies to trains only; car and tank
 // top speeds follow from the acceleration bonus, so they are listed as measured.
 const FUEL_TYPES: FuelType[] = [
@@ -57,7 +59,16 @@ export default function VehicleFuel() {
   const [vehicleIdx, setVehicleIdx] = useState(0)
   const [fuelIdx, setFuelIdx] = useState(2) // solid fuel default
 
-  const vehicle = VEHICLES[vehicleIdx]
+  const [qualityIdx, setQualityIdx] = useState(0)
+
+  const baseVehicle = VEHICLES[vehicleIdx]
+  // Since Factorio 2.1 quality makes locomotives stronger and rolling stock faster
+  const quality = QUALITIES[baseVehicle.id === 'locomotive' ? qualityIdx : 0]
+  const vehicle = {
+    ...baseVehicle,
+    powerMW: baseVehicle.powerMW * quality.locomotivePower,
+    topSpeed: baseVehicle.topSpeed.map(v => v * quality.rollingStockSpeed),
+  }
   const fuel = FUEL_TYPES[fuelIdx]
 
   const isElectric = vehicle.electric
@@ -105,6 +116,12 @@ export default function VehicleFuel() {
           ))}
         </div>
       </div>
+
+      {vehicle.id === 'locomotive' && (
+        <div className="controls-row">
+          <QualityButtons label={t('vehicleFuel.trainQuality')} value={qualityIdx} onChange={setQualityIdx} />
+        </div>
+      )}
 
       {/* Stat boxes */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginTop: 12 }}>
